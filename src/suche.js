@@ -25,6 +25,24 @@ export function artVon(nr,CAT){
   return 'Spüle und Zubehör';
 }
 
+// Wand als Zeichnung, klasse(n) färbt den Schrank
+export function zeichne(wand,CAT,SCHRAENKE,klasse){
+    const w=WAENDE[wand],Y=(y,h)=>HOEHE-y-h;
+    const [tx,tw,th]=w.tuer;
+    let o=`<rect class="raum" x="0" y="0" width="${BREITE}" height="${HOEHE}"/><rect class="tuer" x="${tx}" y="${HOEHE-th}" width="${tw}" height="${th}"/><text class="klein" x="${tx+tw/2}" y="${HOEHE-900}">Tür</text>`;
+    o+=w.platten.map(([x,b,y])=>`<rect class="platte" x="${x}" y="${Y(y,38)}" width="${b}" height="38"/>`).join('');
+    for(const s of Object.keys(w.s)){
+      const [x,y,b,h,quer=[],mitte]=w.s[s],n=+s,kl=klasse(n);
+      const m=/(\d+)x(\d+)x(\d+)/.exec(CAT[SCHRAENKE.find(c=>c.s===n).k][0]);
+      o+=`<g class="schrank${kl}" data-s="${n}" role="button" tabindex="0" aria-pressed="${!!kl}" aria-label="Schrank ${n}, ${m[1]} mal ${m[3]}">
+        <rect x="${x}" y="${Y(y,h)}" width="${b}" height="${h}"/>
+        ${quer.map(q=>`<line x1="${x}" x2="${x+b}" y1="${HOEHE-y-q}" y2="${HOEHE-y-q}"/>`).join('')}
+        ${mitte!==undefined?`<line x1="${x+b/2}" x2="${x+b/2}" y1="${Y(y,h)}" y2="${HOEHE-y-mitte}"/>`:''}
+        <text x="${x+b/2}" y="${Y(y,h)+h/2+30}">${n}</text><text class="klein" x="${x+b/2}" y="${Y(y,h)+h/2+140}">${m[1]}x${m[3]}</text></g>`;
+    }
+    return `<svg viewBox="-15 -15 ${BREITE+30} ${HOEHE+30}">${o}</svg>`;
+}
+
 export function sucheStarten({CAT,PLAN,RUECK,SCHRAENKE,esc,kameraAn,kameraAus}){
   const $=id=>document.getElementById(id);
   let Z={wand:'gegen',sel:[],arten:['Korpus'],lose:[],da:{}};
@@ -50,21 +68,8 @@ export function sucheStarten({CAT,PLAN,RUECK,SCHRAENKE,esc,kameraAn,kameraAus}){
   const woText=wo=>wo.length?`Schrank ${wo.join(' + ')}`:'';
 
   function zeichnung(){
-    const w=WAENDE[Z.wand],Y=(y,h)=>HOEHE-y-h;
-    const [tx,tw,th]=w.tuer;
-    let o=`<rect class="raum" x="0" y="0" width="${BREITE}" height="${HOEHE}"/><rect class="tuer" x="${tx}" y="${HOEHE-th}" width="${tw}" height="${th}"/><text class="klein" x="${tx+tw/2}" y="${HOEHE-900}">Tür</text>`;
-    o+=w.platten.map(([x,b,y])=>`<rect class="platte" x="${x}" y="${Y(y,38)}" width="${b}" height="38"/>`).join('');
-    for(const s of Object.keys(w.s)){
-      const [x,y,b,h,quer=[],mitte]=w.s[s],n=+s,an=Z.sel.includes(n);
-      const m=/(\d+)x(\d+)x(\d+)/.exec(CAT[schrank(n).k][0]);
-      o+=`<g class="schrank${an?' an':''}" data-s="${n}" role="button" tabindex="0" aria-pressed="${an}" aria-label="Schrank ${n}, ${m[1]} mal ${m[3]}">
-        <rect x="${x}" y="${Y(y,h)}" width="${b}" height="${h}"/>
-        ${quer.map(q=>`<line x1="${x}" x2="${x+b}" y1="${HOEHE-y-q}" y2="${HOEHE-y-q}"/>`).join('')}
-        ${mitte!==undefined?`<line x1="${x+b/2}" x2="${x+b/2}" y1="${Y(y,h)}" y2="${HOEHE-y-mitte}"/>`:''}
-        <text x="${x+b/2}" y="${Y(y,h)+h/2+30}">${n}</text><text class="klein" x="${x+b/2}" y="${Y(y,h)+h/2+140}">${m[1]}x${m[3]}</text></g>`;
-    }
-    $('plan').innerHTML=`<svg viewBox="-15 -15 ${BREITE+30} ${HOEHE+30}">${o}</svg>`;
-    $('planHinweis').textContent=w.hinweis;
+    $('plan').innerHTML=zeichne(Z.wand,CAT,SCHRAENKE,n=>Z.sel.includes(n)?' an':'');
+    $('planHinweis').textContent=WAENDE[Z.wand].hinweis;
   }
   function liste(){
     const z=ziel();
@@ -171,5 +176,5 @@ export function sucheStarten({CAT,PLAN,RUECK,SCHRAENKE,esc,kameraAn,kameraAus}){
   $('suchNeu').onclick=neu;
   document.addEventListener('visibilitychange',()=>{if(document.hidden&&laeuft)stopp()});
   zeige();
-  return{stopp:()=>{if(laeuft)stopp()}};
+  return{stopp:()=>{if(laeuft)stopp()},waehle:(n,w)=>{if(laeuft)stopp();fertig=false;Z.wand=w;Z.sel=[n];Z.lose=[];Z.arten=arten();neu()}};
 }

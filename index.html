@@ -2,6 +2,7 @@
 <html lang="de">
 <head>
 <meta charset="utf-8">
+<script>if(location.hostname.endsWith('github.io'))location.replace('https://ikea-haufen.marvinbco.workers.dev/')</script>
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>IKEA Haufen-Sortierer</title>
 <style>
@@ -39,18 +40,25 @@ button.small{padding:2px 10px;margin:0}
 .ok{color:var(--ok)}
 .warn{color:var(--warn)}
 small{opacity:.7}
-#plan svg{width:100%;height:auto;display:block;margin:10px 0 4px;touch-action:manipulation}
-#plan .raum{fill:none;stroke:var(--line);stroke-width:12}
-#plan .tuer{fill:var(--line);opacity:.35}
-#plan .platte{fill:#b98a50}
-#plan text{fill:var(--fg);font-size:170px;font-weight:700;text-anchor:middle}
-#plan text.klein{font-size:95px;font-weight:400;opacity:.75}
+.plan svg{width:100%;height:auto;display:block;margin:10px 0 4px;touch-action:manipulation}
+.plan .raum{fill:none;stroke:var(--line);stroke-width:12}
+.plan .tuer{fill:var(--line);opacity:.35}
+.plan .platte{fill:#b98a50}
+.plan text{fill:var(--fg);font-size:170px;font-weight:700;text-anchor:middle}
+.plan text.klein{font-size:95px;font-weight:400;opacity:.75}
 .schrank{cursor:pointer;outline:none}
 .schrank rect{fill:var(--card);stroke:var(--fg);stroke-width:10}
 .schrank line{stroke:var(--fg);stroke-width:6;opacity:.35}
 .schrank.an rect{fill:#0058a3}
-#plan .schrank.an text{fill:#fff}
+.plan .schrank.an text{fill:#fff}
 .schrank.an line{stroke:#fff}
+.schrank.fertig rect{fill:#1b7a2b}
+.plan .schrank.fertig text{fill:#fff}
+.schrank.fertig line{stroke:#fff}
+.schrank.akt rect{stroke:#e07b00;stroke-width:34}
+button.gruen{background:#1b7a2b}
+button.sec.danger{background:transparent;color:var(--danger);border-color:var(--danger)}
+.seg button{padding:10px 6px}
 .schrank:focus-visible rect{stroke:var(--warn);stroke-width:26}
 .chips{display:flex;flex-wrap:wrap;gap:8px;margin-top:8px}
 .chip{display:flex;align-items:center;gap:8px;padding:9px 12px;border:1px solid var(--line);border-radius:8px;opacity:1;font-size:15px}
@@ -71,13 +79,14 @@ small{opacity:.7}
 </head>
 <body>
 <main>
-<h1>Haufen-Sortierer <small>Version 15 · Teil suchen</small></h1>
-<div class="seg"><button id="tSort">Sortieren</button><button id="tSuch" class="sec">Teil suchen</button></div>
+<h1>Haufen-Sortierer <small>Version 16 · Aufbauen</small></h1>
+<div class="seg"><button id="tSort">Sortieren</button><button id="tSuch" class="sec">Teil suchen</button><button id="tBau" class="sec">Aufbauen</button></div>
+<p id="startFehler" class="warn" style="display:none">Die App wurde nicht vollständig geladen. Bitte die Seite neu laden.</p>
 
 <div id="suchen" style="display:none">
 <div class="card" id="auswahl">
   <div class="seg"><button id="w_gegen">Gegenüber</button><button id="w_spuele" class="sec">Spüle</button></div>
-  <div id="plan"></div>
+  <div id="plan" class="plan"></div>
   <p class="muted" id="planHinweis"></p>
   <div id="arten"></div>
   <button class="sec" id="loseBtn" style="width:100%;text-align:left;margin-top:10px"></button>
@@ -91,6 +100,16 @@ small{opacity:.7}
 <button id="suchStart" style="width:100%;font-size:19px;padding:14px"></button>
 <div class="card" id="suchListe"></div>
 <button class="sec" id="suchNeu">Häkchen zurücksetzen</button>
+</div>
+
+<div id="aufbauen" style="display:none">
+<div class="card">
+  <div class="row" id="abStand" style="margin-bottom:8px"></div>
+  <div class="seg"><button id="a_gegen">Gegenüber</button><button id="a_spuele" class="sec">Spüle</button></div>
+  <div id="abPlan" class="plan"></div>
+  <p class="muted" id="abHinweis"></p>
+</div>
+<div class="card" id="abDetail"></div>
 </div>
 
 <div id="sortieren">
@@ -123,5 +142,6 @@ small{opacity:.7}
 </main>
 
 <script type="module" src="/src/main.js"></script>
+<script>window.addEventListener("load",function(){setTimeout(function(){if(!window.appLaeuft)document.getElementById("startFehler").style.display="block"},1500)})</script>
 </body>
 </html>

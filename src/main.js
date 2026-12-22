@@ -1,5 +1,6 @@
 import { BarcodeDetector, setZXingModuleOverrides } from 'barcode-detector/ponyfill';
 import { sucheStarten } from './suche.js';
+import { aufbauStarten } from './aufbau.js';
 import wasmUrl from 'zxing-wasm/reader/zxing_reader.wasm?url';
 // Rechenkern aus der App selbst laden (offline), nicht aus dem Netz
 setZXingModuleOverrides({ locateFile: (pfad, vorne) => (pfad.endsWith('.wasm') ? wasmUrl : vorne + pfad) });
@@ -417,16 +418,17 @@ $('reset').onclick=()=>{
 renderPiles();
 abgleich();
 
-// Umschalter Sortieren / Teil suchen
+// Umschalter Sortieren / Teil suchen / Aufbauen
 const suche=sucheStarten({CAT,PLAN,RUECK,SCHRAENKE,esc,kameraAn,kameraAus});
+const ANSICHTEN={sortieren:'tSort',suchen:'tSuch',aufbauen:'tBau'};
 function ansicht(a){
+  if(!ANSICHTEN[a])a='sortieren';
   suche.stopp();if(scanStream)stopScan();
-  $('sortieren').style.display=a==='suchen'?'none':'block';
-  $('suchen').style.display=a==='suchen'?'block':'none';
-  $('tSort').className=a==='suchen'?'sec':'on';$('tSuch').className=a==='suchen'?'on':'sec';
+  for(const k in ANSICHTEN){$(k).style.display=k===a?'block':'none';$(ANSICHTEN[k]).className=k===a?'on':'sec'}
   try{localStorage.setItem('ikea-ansicht',a)}catch(e){}
 }
-$('tSort').onclick=()=>ansicht('sortieren');
-$('tSuch').onclick=()=>ansicht('suchen');
+aufbauStarten({CAT,SCHRAENKE,esc,suchen:(n,w)=>{suche.waehle(n,w);ansicht('suchen');window.scrollTo(0,0)}});
+for(const k in ANSICHTEN)$(ANSICHTEN[k]).onclick=()=>ansicht(k);
 let start='sortieren';try{start=localStorage.getItem('ikea-ansicht')||start}catch(e){}
 ansicht(start);
+window.appLaeuft=true;
