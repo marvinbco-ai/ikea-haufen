@@ -83,20 +83,23 @@ const KLEIN={"305.917.27":1,"106.006.76":1,"306.006.61":1,"306.006.56":1,"506.00
 const GROSS={"005.683.80":1,"005.725.46":2,"006.006.67":1,"103.115.39":1,"104.272.62":4,"105.683.70":1,"105.683.89":1,"105.917.28":2,"106.006.76":3,"106.041.65":2,"203.178.52":1,"205.683.60":1,"205.683.79":2,"305.683.74":1,"305.683.88":3,"305.917.27":1,"306.006.61":1,"404.449.34":1,"405.917.17":1,"405.917.84":4,"406.006.65":1,"406.204.80":1,"503.349.25":1,"504.468.81":2,"505.683.68":3,"505.683.73":2,"505.916.89":1,"505.917.26":1,"506.006.60":1,"506.007.02":1,"506.094.44":2,"602.056.64":4,"603.351.99":1,"604.612.77":2,"605.285.84":2,"605.916.79":1,"605.917.16":1,"606.006.69":2,"703.351.89":1,"704.624.79":2,"704.636.00":2,"705.285.69":2,"705.560.67":10,"705.683.72":2,"705.683.91":2,"705.917.11":2,"706.006.64":1,"706.007.01":1,"706.089.38":1,"805.248.82":16,"805.761.83":14,"805.917.15":2,"805.917.82":4,"905.683.66":2,"905.683.71":4,"905.683.90":2,"905.917.05":1,"905.917.10":3,"905.917.29":1,"905.917.86":1,"906.007.00":1};
 const EXPECTED_KORPUSSE=17;
 
-// Abgleich: Plan gegen Lieferungen, Überschuss und Fehlmengen
+// Rückgabe-Liste aus der PPTX (fest). Dazu kommt alles, was über die Planung hinausgeht.
+const RUECK={"105.917.28":1,"905.917.29":1,"705.683.72":2,"805.248.82":2,"905.917.86":1};
+// Abgleich: Plan gegen Scans, Überschuss und Fehlmengen
 function abgleich(){
-  const keys=new Set([...Object.keys(PLAN),...Object.keys(KLEIN),...Object.keys(GROSS)]);
-  const rows=[...keys].map(nr=>{const plan=PLAN[nr]||0,k=KLEIN[nr]||0,g=GROSS[nr]||0;return{nr,plan,k,g,d:k+g-plan,name:(CAT[nr]||['(nicht im Katalog)'])[0]}}).filter(r=>r.d);
+  const z=S.zaehl||{};
+  const keys=new Set([...Object.keys(PLAN),...Object.keys(z)]);
+  const rows=[...keys].map(nr=>{const plan=PLAN[nr]||0,n=(z[nr]&&z[nr].n)||0;return{nr,plan,n,d:n-plan,name:(CAT[nr]||['(nicht im Katalog)'])[0]}}).filter(r=>r.d);
   const over=rows.filter(r=>r.d>0).sort((a,b)=>b.d-a.d), short=rows.filter(r=>r.d<0);
-  const line=r=>`<div class="item"><span>${esc(r.name)} <small>${esc(r.nr)}</small></span><span class="muted">${r.plan} geplant · ${r.k} klein + ${r.g} groß</span><b>${r.d>0?'+'+r.d:r.d}</b></div>`;
-  const back=rows.map(r=>({...r,b:Math.min(r.g,Math.max(0,r.k+r.g-r.plan))})).filter(r=>r.b>0);
-  const bl=r=>`<div class="item"><span>${esc(r.name)} <small>${esc(r.nr)}</small></span><span class="muted">${r.g} aus großer Lieferung</span><b>${r.b}×</b></div>`;
-  $('back').innerHTML=`<div class="msg">Beiseitelegen und zurückgeben (aus großer Lieferung): ${back.reduce((s,r)=>s+r.b,0)} Teile</div>${back.map(bl).join('')||'<span class="ok">Nichts zurückzugeben</span>'}<p class="muted">Nur Teile aus der großen Lieferung, die über die Planung hinausgehen. Die Kleine Lieferung bleibt zum Einbauen.</p>`;
-  $('abg').innerHTML=`<div class="msg">Überschuss (mehr geliefert als geplant): ${over.length}</div>${over.map(line).join('')||'<span class="ok">Keiner</span>'}<div class="msg" style="margin-top:12px">Fehlt (weniger geliefert als geplant): ${short.length}</div>${short.map(line).join('')||'<span class="ok">Keiner</span>'}<p class="muted">Basis: IKEA-Planung gegen kleine Lieferung und große Mail. Bitte Zahlen gegenprüfen.</p>`;
+  const line=r=>`<div class="item"><span>${esc(r.name)} <small>${esc(r.nr)}</small></span><span class="muted">${r.plan} geplant · ${r.n} gescannt</span><b>${r.d>0?'+'+r.d:r.d}</b></div>`;
+  const rueck=S.piles.filter(p=>p.kind==='rueck').reduce((t,p)=>t+p.items.reduce((u,it)=>u+(it.qty||1),0),0);
+  $('back').innerHTML=`<div class="msg">Zurückgeben: ${rueck} Teile</div><p class="muted">Liegen im Haufen „Zurückgeben“. Das sind die Teile aus der PPTX-Liste und alles, was über die Planung hinausgeht.</p>`;
+  $('abg').innerHTML=`<div class="msg">Überschuss (mehr gescannt als geplant): ${over.length}</div>${over.map(line).join('')||'<span class="ok">Keiner</span>'}<div class="msg" style="margin-top:12px">Fehlt (weniger gescannt als geplant): ${short.length}</div>${short.map(line).join('')||'<span class="ok">Keiner</span>'}<p class="muted">Basis: IKEA-Planung gegen die gescannten Teile. Bitte Zahlen gegenprüfen.</p>`;
 }
 
 let S=load();
-function fresh(){return{piles:[],rem:{},n:1,lief:'klein'}}
+S.zaehl=S.zaehl||{};
+function fresh(){return{piles:[],rem:{},n:1,zaehl:{}}}
 function load(){
   try{
     const d=JSON.parse(localStorage.getItem(KEY));
@@ -105,7 +108,6 @@ function load(){
   try{ // Migration von Version 1
     const o=JSON.parse(localStorage.getItem(OLD_KEY));
     if(o&&Array.isArray(o.piles)){
-      o.lief='klein';
       o.piles.forEach(p=>p.items.forEach(it=>{if(!it.qty)it.qty=1}));
       return o;
     }
@@ -113,7 +115,7 @@ function load(){
   return fresh();
 }
 function persist(){try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}}
-function save(){persist();renderPiles();renderLief()}
+function save(){persist();renderPiles()}
 
 function norm(v){const d=v.replace(/\D/g,'');return d.length===8?d.slice(0,3)+'.'+d.slice(3,6)+'.'+d.slice(6):v.trim()}
 function widthOf(t){const m=/(\d+)\s*x\s*\d+/i.exec(t||'')||/(\d+)\s*cm/i.exec(t||'');return m?+m[1]:null}
@@ -154,12 +156,17 @@ function suggest(label){
 function setRes(html){$('res').innerHTML=html}
 function lbl(l){return l==='klein'?'klein':l==='gross'?'groß':''}
 
-function renderLief(){
-  $('lKlein').className=S.lief==='klein'?'on':'sec';
-  $('lGross').className=S.lief==='gross'?'on':'sec';
+
+// Entscheidet, ob ein gescanntes Teil zurückgeht: PPTX-Liste plus Überschuss über die Planung
+function zurueckPruefen(nr){
+  const z=S.zaehl[nr]||{n:0,r:0};
+  z.n++;
+  const soll=Math.max(RUECK[nr]||0,z.n-(PLAN[nr]||0));
+  const zurueck=z.r<soll;
+  if(zurueck)z.r++;
+  S.zaehl[nr]=z;
+  return zurueck;
 }
-$('lKlein').onclick=()=>{S.lief='klein';save()};
-$('lGross').onclick=()=>{S.lief='gross';save()};
 
 function checkInput(){
   const raw=$('nr').value.trim(), nm=$('nm').value.trim();
@@ -168,6 +175,15 @@ function checkInput(){
   const cat=nr&&CAT[nr];
   const label=nm||(cat?cat[0]:nr);
   const key=nr||nm.toLowerCase();
+  if(nr&&zurueckPruefen(nr)){
+    let rp=S.piles.find(p=>p.kind==='rueck');
+    if(!rp)rp=mkPile('rueck','Zurückgeben',null);
+    addItem(rp,nr,label,null);
+    save();
+    setRes(`<div class="msg ok">Zurückgeben: ${esc(label)} <small>${esc(nr)}</small></div>`);
+    clearInputs();
+    return;
+  }
   if(cat&&cat[1]===1)return korpusFlow(nr,label);
   if(cat)return partFlow(nr,label,key);
   setRes(`<div class="msg">Unbekannter Artikel${nr?' '+esc(nr):''}: ${esc(label)}</div>
@@ -180,9 +196,9 @@ function checkInput(){
 function korpusFlow(nr,label){
   const dupes=S.piles.filter(p=>p.kind==='korpus'&&nr&&p.nr===nr).length;
   const p=mkPile('korpus',label,nr);
-  addItem(p,nr,label,S.lief);
+  addItem(p,nr,label,null);
   save();
-  setRes(`<div class="msg ok">Neuer Haufen #${p.n}: ${esc(p.title)} <small>(${lbl(S.lief)})</small></div>`+
+  setRes(`<div class="msg ok">Neuer Haufen #${p.n}: ${esc(p.title)} <small></small></div>`+
     (dupes?`<div class="warn">Diesen Korpus-Typ gibt es schon in ${dupes} anderem Haufen. Das ist bei gleichen Schränken normal. Falls du dich verscannt hast:</div><button class="sec danger" id="undo">Haufen #${p.n} rückgängig machen</button>`:'')
   );
   if($('undo'))$('undo').onclick=()=>{deletePile(p);save();setRes('<span class="muted">Rückgängig gemacht.</span>')};
@@ -194,7 +210,7 @@ function partFlow(nr,label,key){
   const remPile=remId&&pileById(remId);
   if(remPile){
     setRes(`<div class="msg">Gehört zu Haufen #${remPile.n}: ${esc(remPile.title)}</div>
-      <div class="row"><button id="put">Dorthin legen (${lbl(S.lief)})</button><button class="sec" id="other">Anders wählen</button></div>
+      <div class="row"><button id="put">Dorthin legen </button><button class="sec" id="other">Anders wählen</button></div>
       <div id="chooser"></div>`);
     $('put').onclick=()=>placeInto(remPile,nr,label,null);
     $('other').onclick=()=>showChooser(nr,label,key,null);
@@ -236,10 +252,10 @@ function showChooser(nr,label,key,sug){
 
 function placeInto(p,nr,label,rememberKey){
   if(!p)return;
-  addItem(p,nr,label,S.lief);
+  addItem(p,nr,label,null);
   if(rememberKey)S.rem[rememberKey]=p.id;
   save();
-  setRes(`<div class="msg ok">Gelegt in Haufen #${p.n}: ${esc(p.title)} <small>(${lbl(S.lief)})</small></div>`);
+  setRes(`<div class="msg ok">Gelegt in Haufen #${p.n}: ${esc(p.title)} <small></small></div>`);
   clearInputs();
 }
 
@@ -248,9 +264,8 @@ function clearInputs(){$('nr').value='';$('nm').value='';$('nr').focus()}
 function renderPiles(){
   const k=S.piles.filter(p=>p.kind==='korpus').length;
   $('cnt').textContent=`· ${k} von ${EXPECTED_KORPUSSE} Korpussen · ${S.piles.length} Haufen`;
-  let kl=0,gr=0;
-  S.piles.forEach(p=>p.items.forEach(it=>{if(it.lief==='klein')kl+=it.qty||1;else if(it.lief==='gross')gr+=it.qty||1}));
-  $('sum').textContent=`Kleine Lieferung im Haufen: ${kl} Teile · Große Lieferung erfasst: ${gr} Teile`;
+  const teile=S.piles.reduce((t,p)=>t+p.items.reduce((u,it)=>u+(it.qty||1),0),0);
+  $('sum').textContent=`Teile in den Haufen: ${teile}`;
   const list=[...S.piles].sort((a,b)=>a.n-b.n);
   $('piles').innerHTML=list.length?list.map(p=>`<div class="card pile ${p.kind}">
     <div class="row"><b>#${p.n} · ${esc(p.title)}</b><small>${p.items.reduce((s,it)=>s+(it.qty||1),0)} Teile</small></div>
@@ -345,5 +360,4 @@ $('reset').onclick=()=>{
 
 renderPiles();
 abgleich();
-renderLief();
 $('nr').focus();
