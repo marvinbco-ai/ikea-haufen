@@ -40,7 +40,7 @@ small{opacity:.7}
 </head>
 <body>
 <main>
-<h1>Haufen-Sortierer <small>Version 5 · Scanner 0.21.3</small></h1>
+<h1>Haufen-Sortierer <small>Version 6 · Scanner zxing-wasm</small></h1>
 
 <div class="card">
   <label>Diese Teile gehören zur</label>
@@ -73,7 +73,7 @@ small{opacity:.7}
 <p class="muted">Die Daten liegen nur in diesem Browser. Vor einem Gerätewechsel „Übersicht kopieren“ nutzen.</p>
 </main>
 
-<script src="https://cdn.jsdelivr.net/npm/@zxing/library@0.21.3/umd/index.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/zxing-wasm@2/dist/iife/reader/index.js"></script>
 <script>
 const KEY='ikea-haufen-v2';
 const OLD_KEY='ikea-haufen-v1';
@@ -362,37 +362,46 @@ $('nr').addEventListener('keydown',e=>{if(e.key==='Enter')checkInput()});
 $('nm').addEventListener('keydown',e=>{if(e.key==='Enter')checkInput()});
 $('photoBtn').onclick=startScan;
 $('stopScan').onclick=stopScan;
-let scanCtl=null;
+let scanTimer=null, scanStream=null, scanBusy=false;
 async function startScan(){
-  if(scanCtl)return;
-  if(typeof ZXing==='undefined'){setRes('<span class="warn">Scanner konnte nicht geladen werden. Bitte Internetverbindung prüfen oder die Nummer eintippen.</span>');return}
+  if(scanStream)return;
+  if(typeof ZXingWASM==='undefined'){setRes('<span class="warn">Scanner-Modul konnte nicht geladen werden. Bitte Internetverbindung prüfen oder die Nummer eintippen.</span>');return}
   const v=$('vid');
+  let stream;
+  try{stream=await navigator.mediaDevices.getUserMedia({video:{facingMode:{ideal:'environment'},width:{ideal:1920},height:{ideal:1080}},audio:false})}
+  catch(err){setRes('<span class="warn">Kamera nicht gestartet ('+(err&&err.name||'unbekannt')+'). Bitte den Kamerazugriff für Chrome in den iPhone-Einstellungen erlauben.</span>');return}
+  scanStream=stream;
+  v.setAttribute('playsinline','');
+  v.muted=true;
+  v.srcObject=stream;
+  await v.play().catch(()=>{});
   $('scanBox').style.display='block';
-  setRes('<span class="muted">Kamera startet … Strichcode mittig halten.</span>');
-  try{
-    const hints=new Map();
-    hints.set(ZXing.DecodeHintType.POSSIBLE_FORMATS,[ZXing.BarcodeFormat.CODE_128,ZXing.BarcodeFormat.EAN_13,ZXing.BarcodeFormat.EAN_8,ZXing.BarcodeFormat.CODE_39,ZXing.BarcodeFormat.QR_CODE]);
-    hints.set(ZXing.DecodeHintType.TRY_HARDER,true);
-    const reader=new ZXing.BrowserMultiFormatReader(hints);
-    scanCtl=await reader.decodeFromConstraints({video:{facingMode:{ideal:'environment'},width:{ideal:1280},height:{ideal:720}},audio:false},v,(result)=>{
-      if(!result)return;
-      const raw=result.getText()||'';
-      const digits=raw.replace(/\D/g,'');
-      if(!digits){setRes('<span class="warn">Code erkannt, aber ohne Zahlen: '+esc(raw)+'</span>');return}
-      setRes('<span class="muted">Erkannt: '+esc(raw)+'</span>');
-      stopScan();
-      $('nr').value=digits.length===8?norm(digits):digits;
-      checkInput();
-    });
-  }catch(err){
-    stopScan();
-    setRes('<span class="warn">Kamera nicht gestartet (' + (err&&err.name||'unbekannt') + '). Bitte den Kamerazugriff für Chrome in den iPhone-Einstellungen erlauben oder die Nummer eintippen.</span>');
-  }
+  setRes('<span class="muted">Kamera läuft … Strichcode mittig halten.</span>');
+  const cv=document.createElement('canvas');
+  const cx=cv.getContext('2d',{willReadFrequently:true});
+  scanTimer=setInterval(async()=>{
+    if(scanBusy||!scanStream||v.readyState<2||!v.videoWidth)return;
+    scanBusy=true;
+    try{
+      cv.width=v.videoWidth;cv.height=v.videoHeight;
+      cx.drawImage(v,0,0,cv.width,cv.height);
+      const img=cx.getImageData(0,0,cv.width,cv.height);
+      const res=await ZXingWASM.readBarcodes(img,{formats:['Code128','EAN13','EAN8','Code39','QRCode'],tryHarder:true,maxNumberOfSymbols:1});
+      const raw=(res&&res[0]&&res[0].text)||'';
+      if(raw){
+        const digits=raw.replace(/\D/g,'');
+        stopScan();
+        if(digits){$('nr').value=digits.length===8?norm(digits):digits;checkInput()}
+        else setRes('<span class="warn">Code erkannt, aber ohne Zahlen: '+esc(raw)+'</span>');
+      }
+    }catch(e){}
+    scanBusy=false;
+  },300);
 }
 function stopScan(){
-  if(scanCtl){try{scanCtl.stop()}catch(e){}scanCtl=null}
-  const v=$('vid');
-  if(v.srcObject){v.srcObject.getTracks().forEach(t=>t.stop());v.srcObject=null}
+  clearInterval(scanTimer);scanTimer=null;scanBusy=false;
+  if(scanStream){scanStream.getTracks().forEach(t=>t.stop());scanStream=null}
+  $('vid').srcObject=null;
   $('scanBox').style.display='none';
 }
 
