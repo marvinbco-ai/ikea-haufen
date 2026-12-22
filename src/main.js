@@ -298,13 +298,18 @@ async function startScan(){
   try{stream=await navigator.mediaDevices.getUserMedia({video:{facingMode:{ideal:'environment'},width:{ideal:1920},height:{ideal:1080}},audio:false})}
   catch(err){setRes('<span class="warn">Kamera nicht gestartet ('+(err&&err.name||'unbekannt')+'). Bitte den Kamerazugriff für Chrome in den iPhone-Einstellungen erlauben.</span>');return}
   scanStream=stream;
+  try{
+    const spur=stream.getVideoTracks()[0];
+    const kann=spur&&spur.getCapabilities&&spur.getCapabilities();
+    if(kann&&kann.focusMode&&kann.focusMode.includes('continuous'))await spur.applyConstraints({advanced:[{focusMode:'continuous'}]});
+  }catch(e){}
   v.setAttribute('playsinline','');
   v.muted=true;
   v.srcObject=stream;
   await v.play().catch(()=>{});
   $('scanBox').style.display='block';
   setRes('<span class="muted">Kamera läuft … Strichcode mittig halten.</span>');
-  const det=new BarcodeDetector({formats:['code_128','ean_13','ean_8','code_39','qr_code']});
+  const det=new BarcodeDetector();
   scanTimer=setInterval(async()=>{
     if(scanBusy||!scanStream||v.readyState<2)return;
     scanBusy=true;
