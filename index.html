@@ -79,7 +79,7 @@ button.sec.danger{background:transparent;color:var(--danger);border-color:var(--
 </head>
 <body>
 <main>
-<h1>Haufen-Sortierer <small>Version 17 · Aufbauen</small></h1>
+<h1>Haufen-Sortierer <small>Version 18 · Licht und blasse Codes</small></h1>
 <div class="seg"><button id="tSort">Sortieren</button><button id="tSuch" class="sec">Teil suchen</button><button id="tBau" class="sec">Aufbauen</button></div>
 <p id="startFehler" class="warn" style="display:none">Die App wurde nicht vollständig geladen. Bitte die Seite neu laden.</p>
 
@@ -94,6 +94,7 @@ button.sec.danger{background:transparent;color:var(--danger);border-color:var(--
 </div>
 <div id="suchKamera" class="card" style="display:none">
   <video id="vidSuche" playsinline muted></video>
+  <div class="seg" style="margin-top:8px"><button type="button" class="sec" data-licht>🔦 Licht an</button><button type="button" class="sec" data-nah style="display:none">🔍 Zoom 2×</button></div><p class="warn" data-kamtext style="margin:4px 0 0"></p>
   <div id="signal" class="signal bereit" role="status"></div>
   <button class="sec" id="suchStopp" style="width:100%">Kamera aus / Auswahl ändern</button>
 </div>
@@ -122,7 +123,7 @@ button.sec.danger{background:transparent;color:var(--danger);border-color:var(--
   <div class="row" style="margin-top:8px">
     <button id="go">Prüfen</button>
   </div>
-  <div id="scanBox" style="display:none;margin-top:10px"><video id="vid" playsinline muted style="width:100%;max-height:22vh;object-fit:cover;border-radius:8px;background:#000"></video><div class="row" style="margin-top:6px"><button class="sec" id="stopScan">Abbrechen</button></div><p class="muted">Strichcode mittig ins Bild halten. Die Nummer wird automatisch erkannt.</p></div>
+  <div id="scanBox" style="display:none;margin-top:10px"><video id="vid" playsinline muted style="width:100%;max-height:22vh;object-fit:cover;border-radius:8px;background:#000"></video><div class="seg" style="margin-top:8px"><button type="button" class="sec" data-licht>🔦 Licht an</button><button type="button" class="sec" data-nah style="display:none">🔍 Zoom 2×</button></div><p class="warn" data-kamtext style="margin:4px 0 0"></p><div class="row" style="margin-top:6px"><button class="sec" id="stopScan">Abbrechen</button></div><p class="muted">Strichcode oder den quadratischen Code daneben in die Bildmitte halten. Bei blassem Druck: Licht an und langsam näher ran.</p></div>
   <div id="res" style="margin-top:10px;position:relative;z-index:1"></div>
 </div>
 

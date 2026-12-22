@@ -355,12 +355,64 @@ $('nr').addEventListener('keydown',e=>{if(e.key==='Enter')checkInput()});
 $('nm').addEventListener('keydown',e=>{if(e.key==='Enter')checkInput()});
 $('photoBtn').onclick=startScan;
 $('stopScan').onclick=stopScan;
-let scanTimer=null, scanStream=null, scanBusy=false, scanStart=false;
-// Artikelnummer aus allen Codes im Bild: bekannte Nummer zuerst, sonst ein Strichcode mit mindestens 8 Ziffern
-function artikelAus(funde){
-  const k=funde.map(f=>({nr:norm(String(f.rawValue||'').replace(/\D/g,'').slice(0,8)),strich:!/qr|matrix|aztec|pdf|maxi/.test(f.format||'')})).filter(x=>/^\d{3}\.\d{3}\.\d{2}$/.test(x.nr));
-  const t=k.find(x=>CAT[x.nr])||k.find(x=>x.strich);
-  return t?t.nr:'';
+let scanTimer=null, scanStream=null, scanBusy=false, scanStart=false, scanSpur=null, licht=false, nah=false;
+// Mögliche Artikelnummern aus einem Code. Quadratischer Code (Data Matrix): Nummer steht hinter der Kennung 240.
+function nummern(f){
+  const d=String(f.rawValue||'').replace(/\D/g,''), m=/^\d{0,3}?240(\d{8})/.exec(d), l=[];
+  if(m)l.push(norm(m[1]));
+  if(d.length>=8)l.push(norm(d.slice(0,8)));
+  return l;
+}
+// Bekannter Artikel, der der Bildmitte am nächsten ist. Unbekannte nur, wenn sie zweimal gleich gelesen werden.
+let unbekannt='';
+function artikelAus(funde,b,h){
+  const weit=f=>{const r=f.boundingBox;return r?Math.hypot(r.x+r.width/2-b/2,2*(r.y+r.height/2-h/2)):0};
+  const l=[...funde].sort((x,y)=>weit(x)-weit(y));
+  for(const f of l){const t=nummern(f).find(n=>CAT[n]);if(t){unbekannt='';return t}}
+  for(const f of l){
+    const quadrat=/qr|matrix|aztec|pdf|maxi/.test(f.format||''), d=nummern(f);
+    if(!d.length||(quadrat&&d.length<2))continue;
+    if(unbekannt===d[0]){unbekannt='';return d[0]}
+    unbekannt=d[0];return '';
+  }
+  return '';
+}
+// Bildausschnitt fürs Lesen: nur was man im Kamerafenster sieht, reihum verschieden aufbereitet
+const leinwand=document.createElement('canvas'), stift=leinwand.getContext('2d',{willReadFrequently:true});
+function ausschnitt(v,art){
+  const k=Math.max(v.clientWidth/v.videoWidth,v.clientHeight/v.videoHeight)||1;
+  let b=Math.min(v.videoWidth,v.clientWidth/k), h=Math.min(v.videoHeight,v.clientHeight/k*1.15);
+  if(art===3){b*=.6;h*=.7}
+  const f=art===3?Math.min(2,1400/b):Math.min(1,1920/b);
+  leinwand.width=Math.round(b*f);leinwand.height=Math.round(h*f);
+  stift.drawImage(v,(v.videoWidth-b)/2,(v.videoHeight-h)/2,b,h,0,0,leinwand.width,leinwand.height);
+  const bild=stift.getImageData(0,0,leinwand.width,leinwand.height);
+  if(art)kontrast(bild,art===2?9:1);
+  return bild;
+}
+// Blassen Druck auf Karton verstärken. mittel>1 mittelt senkrecht und glättet so die Pappstruktur in den Strichen.
+function kontrast(bild,mittel){
+  const {data:p,width:b,height:h}=bild,n=b*h,g=new Float32Array(n),st=new Uint32Array(256);
+  for(let i=0;i<n;i++)g[i]=.3*p[4*i]+.59*p[4*i+1]+.11*p[4*i+2];
+  let q=g;
+  if(mittel>1){
+    q=new Float32Array(n);const r=mittel>>1;
+    for(let x=0;x<b;x++){
+      let s=0,z=0;
+      for(let y=0;y<Math.min(r,h);y++){s+=g[y*b+x];z++}
+      for(let y=0;y<h;y++){
+        if(y+r<h){s+=g[(y+r)*b+x];z++}
+        if(y-r-1>=0){s-=g[(y-r-1)*b+x];z--}
+        q[y*b+x]=s/z;
+      }
+    }
+  }
+  for(let i=0;i<n;i++)st[q[i]|0]++;
+  let lo=0,hi=255,s=0;
+  while(lo<255&&(s+=st[lo])<n*.02)lo++;
+  s=0;while(hi>0&&(s+=st[hi])<n*.02)hi--;
+  const f=255/Math.max(12,hi-lo);
+  for(let i=0;i<n;i++){const w=(q[i]-lo)*f;p[4*i]=p[4*i+1]=p[4*i+2]=w}
 }
 // Kamera für beide Ansichten. Ruft gefunden(nr) bei jedem Lesen auf, gibt bei Fehler einen Text zurück.
 async function kameraAn(v,gefunden,lesefehler){
@@ -370,30 +422,57 @@ async function kameraAn(v,gefunden,lesefehler){
   try{stream=await navigator.mediaDevices.getUserMedia({video:{facingMode:{ideal:'environment'},width:{ideal:1920},height:{ideal:1080}},audio:false})}
   catch(err){scanStart=false;return 'Bitte den Kamerazugriff für Chrome in den iPhone-Einstellungen erlauben. ('+(err&&err.name||'unbekannt')+')'}
   scanStart=false;
-  scanStream=stream;
-  try{
-    const spur=stream.getVideoTracks()[0];
-    const kann=spur&&spur.getCapabilities&&spur.getCapabilities();
-    if(kann&&kann.focusMode&&kann.focusMode.includes('continuous'))await spur.applyConstraints({advanced:[{focusMode:'continuous'}]});
-  }catch(e){}
+  scanStream=stream;scanSpur=stream.getVideoTracks()[0];licht=nah=false;unbekannt='';
+  const kann=faehig();
+  try{if(kann.focusMode&&kann.focusMode.includes('continuous'))await scanSpur.applyConstraints({advanced:[{focusMode:'continuous'}]})}catch(e){}
+  hilfen('');
   v.setAttribute('playsinline','');
   v.muted=true;
   v.srcObject=stream;
   await v.play().catch(()=>{});
   const det=new BarcodeDetector();
+  let runde=0;
   scanTimer=setInterval(async()=>{
-    if(scanBusy||scanStream!==stream||v.readyState<2)return;
+    if(scanBusy||scanStream!==stream||v.readyState<2||!v.clientWidth)return;
     scanBusy=true;
     try{
-      const nr=artikelAus(await det.detect(v)||[]);
+      const bild=ausschnitt(v,runde++%4);
+      const nr=artikelAus(await det.detect(bild)||[],bild.width,bild.height);
       if(nr&&scanStream===stream)gefunden(nr);
-    }catch(e){lesefehler((e&&e.message)||String(e))}
+    }catch(e){if(scanStream===stream)lesefehler((e&&e.message)||String(e))}
     scanBusy=false;
-  },250);
+  },120);
   return '';
 }
+// Taschenlampe und Zoom (Knöpfe unter beiden Kamerabildern)
+function faehig(){try{return scanSpur&&scanSpur.getCapabilities&&scanSpur.getCapabilities()||{}}catch(e){return {}}}
+function hilfen(text){
+  const z=faehig().zoom;
+  document.querySelectorAll('[data-licht]').forEach(k=>{k.textContent=licht?'🔦 Licht aus':'🔦 Licht an';k.className=licht?'on':'sec'});
+  document.querySelectorAll('[data-nah]').forEach(k=>{k.style.display=z&&z.max>=2?'':'none';k.textContent=nah?'🔍 Zoom aus':'🔍 Zoom 2×';k.className=nah?'on':'sec'});
+  document.querySelectorAll('[data-kamtext]').forEach(k=>{k.textContent=text});
+}
+async function stelle(){
+  const o={};
+  if('torch' in faehig()||licht)o.torch=licht;
+  const z=faehig().zoom;if(z&&z.max>=2)o.zoom=nah?2*Math.max(1,z.min):Math.max(1,z.min);
+  await scanSpur.applyConstraints({advanced:Object.keys(o).map(k=>({[k]:o[k]}))});
+}
+document.querySelectorAll('[data-licht]').forEach(k=>k.onclick=async()=>{
+  if(!scanSpur)return;
+  licht=!licht;let text='';
+  try{await stelle();const s=scanSpur.getSettings();if(licht&&s.torch!==true&&!faehig().torch)throw 0}
+  catch(e){licht=false;text='Das Licht lässt sich in diesem Browser nicht einschalten.'}
+  hilfen(text);
+});
+document.querySelectorAll('[data-nah]').forEach(k=>k.onclick=async()=>{
+  if(!scanSpur)return;
+  nah=!nah;let text='';
+  try{await stelle()}catch(e){nah=false;text='Zoom geht in diesem Browser nicht.'}
+  hilfen(text);
+});
 function kameraAus(){
-  clearInterval(scanTimer);scanTimer=null;scanBusy=false;
+  clearInterval(scanTimer);scanTimer=null;scanBusy=false;scanSpur=null;
   if(scanStream){scanStream.getTracks().forEach(t=>t.stop());scanStream=null}
   $('vid').srcObject=null;$('vidSuche').srcObject=null;
 }
