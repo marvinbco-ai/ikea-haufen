@@ -319,7 +319,7 @@ async function startScan(){
       if(raw){
         const digits=raw.replace(/\D/g,'');
         stopScan();
-        if(digits){$('nr').value=digits.length===8?norm(digits):digits;checkInput()}
+        if(digits){const art=digits.length>8?digits.slice(0,8):digits;$('nr').value=art.length===8?norm(art):art;checkInput()}
         else setRes('<span class="warn">Code erkannt, aber ohne Zahlen: '+esc(raw)+'</span>');
       }
     }catch(e){setRes('<span class="warn">Lesefehler: '+esc((e&&e.message)||String(e))+'</span>')}
