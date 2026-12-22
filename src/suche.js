@@ -45,8 +45,9 @@ export function zeichne(wand,CAT,SCHRAENKE,klasse){
 
 export function sucheStarten({CAT,PLAN,RUECK,SCHRAENKE,esc,kameraAn,kameraAus}){
   const $=id=>document.getElementById(id);
-  let Z={wand:'gegen',sel:[],arten:['Korpus'],lose:[],da:{}};
+  let Z={wand:'gegen',sel:[],arten:['Korpus'],lose:[],da:{},mehrere:false};
   try{Z={...Z,...JSON.parse(localStorage.getItem(KEY)||'{}')}}catch(e){}
+  if(!Z.mehrere)Z.sel=Z.sel.slice(-1);
   const merke=()=>{try{localStorage.setItem(KEY,JSON.stringify(Z))}catch(e){}};
   const schrank=s=>SCHRAENKE.find(c=>c.s===s);
   const inSchrank=new Set(SCHRAENKE.flatMap(c=>Object.keys(c.t)));
@@ -82,7 +83,7 @@ export function sucheStarten({CAT,PLAN,RUECK,SCHRAENKE,esc,kameraAn,kameraAus}){
   function zeige(){
     ['gegen','spuele'].forEach(w=>{$('w_'+w).className=Z.wand===w?'on':'sec'});
     zeichnung();
-    $('arten').innerHTML=Z.sel.length?`<b>Schrank ${[...Z.sel].sort((a,b)=>a-b).join(', ')}: Was suchst Du?</b><div class="chips">${arten().map(a=>`<label class="chip"><input type="checkbox" data-art="${a}" ${Z.arten.includes(a)?'checked':''}>${a}</label>`).join('')}</div>`:'<p class="muted">Tippe in der Zeichnung auf einen oder mehrere Schränke.</p>';
+    $('arten').innerHTML=Z.sel.length?`<b>Schrank ${[...Z.sel].sort((a,b)=>a-b).join(', ')}: Was suchst Du?</b><div class="chips">${arten().map(a=>`<label class="chip"><input type="checkbox" data-art="${a}" ${Z.arten.includes(a)?'checked':''}>${a}</label>`).join('')}</div>`:`<p class="muted">Tippe in der Zeichnung auf ${Z.mehrere?'einen oder mehrere Schränke':'einen Schrank'}.</p>`;
     $('loseBtn').textContent=(loseOffen?'▾':'▸')+' Sonstige Teile (Griffe, Sockel, Arbeitsplatten …)';
     $('lose').innerHTML=loseOffen?`<div class="chips">${LOSE.map(nr=>`<label class="chip"><input type="checkbox" data-lose="${nr}" ${Z.lose.includes(nr)?'checked':''}>${esc(CAT[nr][0])}</label>`).join('')}</div>`:'';
     listeZeigen();
@@ -160,7 +161,15 @@ export function sucheStarten({CAT,PLAN,RUECK,SCHRAENKE,esc,kameraAn,kameraAus}){
   const tipp=e=>{
     const g=e.target.closest('[data-s]');if(!g)return;
     const n=+g.dataset.s;
-    Z.sel=Z.sel.includes(n)?Z.sel.filter(x=>x!==n):[...Z.sel,n];neu();
+    Z.sel=Z.sel.includes(n)?Z.sel.filter(x=>x!==n):Z.mehrere?[...Z.sel,n]:[n];
+    // Gibt es die angehakten Teile hier nicht, wieder mit dem Korpus beginnen
+    if(Z.sel.length&&!arten().some(a=>Z.arten.includes(a)))Z.arten=['Korpus'];
+    neu();
+  };
+  $('mehrere').checked=Z.mehrere;
+  $('mehrere').onchange=e=>{
+    Z.mehrere=e.target.checked;
+    if(!Z.mehrere&&Z.sel.length>1){Z.sel=Z.sel.slice(-1);neu()}else{merke();zeige()}
   };
   $('plan').onclick=tipp;
   $('plan').onkeydown=e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();tipp(e)}};
