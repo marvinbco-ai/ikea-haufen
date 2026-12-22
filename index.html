@@ -79,7 +79,7 @@ button.sec.danger{background:transparent;color:var(--danger);border-color:var(--
 </head>
 <body>
 <main>
-<h1>Haufen-Sortierer <small>Version 16 · Aufbauen</small></h1>
+<h1>Haufen-Sortierer <small>Version 17 · Aufbauen</small></h1>
 <div class="seg"><button id="tSort">Sortieren</button><button id="tSuch" class="sec">Teil suchen</button><button id="tBau" class="sec">Aufbauen</button></div>
 <p id="startFehler" class="warn" style="display:none">Die App wurde nicht vollständig geladen. Bitte die Seite neu laden.</p>
 
@@ -142,6 +142,14 @@ button.sec.danger{background:transparent;color:var(--danger);border-color:var(--
 </main>
 
 <script type="module" src="/src/main.js"></script>
-<script>window.addEventListener("load",function(){setTimeout(function(){if(!window.appLaeuft)document.getElementById("startFehler").style.display="block"},1500)})</script>
+<script>
+// Kurz nach einem Update fehlt das Programm manchmal noch für Sekunden: dann von selbst neu laden (höchstens 6-mal)
+window.addEventListener("load",function(){setTimeout(function(){
+  var n=0;try{n=+sessionStorage.getItem("neuladen")||0}catch(e){n=9}
+  if(window.appLaeuft){try{sessionStorage.removeItem("neuladen")}catch(e){}return}
+  var f=document.getElementById("startFehler");f.style.display="block";
+  if(n<6){try{sessionStorage.setItem("neuladen",n+1)}catch(e){return}f.textContent="Neue Version wird geladen …";setTimeout(function(){location.reload()},2500)}
+},1000)})
+</script>
 </body>
 </html>
