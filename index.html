@@ -370,8 +370,11 @@ async function startScan(){
   $('scanBox').style.display='block';
   setRes('<span class="muted">Kamera startet … Strichcode mittig halten.</span>');
   try{
-    const reader=new ZXing.BrowserMultiFormatReader();
-    scanCtl=await reader.decodeFromConstraints({video:{facingMode:{ideal:'environment'}},audio:false},v,(result)=>{
+    const hints=new Map();
+    hints.set(ZXing.DecodeHintType.POSSIBLE_FORMATS,[ZXing.BarcodeFormat.CODE_128,ZXing.BarcodeFormat.EAN_13,ZXing.BarcodeFormat.EAN_8,ZXing.BarcodeFormat.CODE_39,ZXing.BarcodeFormat.QR_CODE]);
+    hints.set(ZXing.DecodeHintType.TRY_HARDER,true);
+    const reader=new ZXing.BrowserMultiFormatReader(hints);
+    scanCtl=await reader.decodeFromConstraints({video:{facingMode:{ideal:'environment'},width:{ideal:1280},height:{ideal:720}},audio:false},v,(result)=>{
       if(!result||!scanCtl)return;
       const digits=(result.getText()||'').replace(/\D/g,'');
       if(!digits)return;
