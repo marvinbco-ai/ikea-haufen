@@ -40,7 +40,7 @@ small{opacity:.7}
 </head>
 <body>
 <main>
-<h1>Haufen-Sortierer <small>Version 8 · Scanner zxing-wasm</small></h1>
+<h1>Haufen-Sortierer <small>Version 9 · Scanner barcode-detector</small></h1>
 
 <div class="card">
   <label>Diese Teile gehören zur</label>
@@ -73,7 +73,7 @@ small{opacity:.7}
 <p class="muted">Die Daten liegen nur in diesem Browser. Vor einem Gerätewechsel „Übersicht kopieren“ nutzen.</p>
 </main>
 
-<script src="https://cdn.jsdelivr.net/npm/zxing-wasm@2/dist/iife/reader/index.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/barcode-detector@3/dist/iife/pure.js"></script>
 <script>
 const KEY='ikea-haufen-v2';
 const OLD_KEY='ikea-haufen-v1';
@@ -365,7 +365,7 @@ $('stopScan').onclick=stopScan;
 let scanTimer=null, scanStream=null, scanBusy=false;
 async function startScan(){
   if(scanStream)return;
-  if(typeof ZXingWASM==='undefined'){setRes('<span class="warn">Scanner-Modul konnte nicht geladen werden. Bitte Internetverbindung prüfen oder die Nummer eintippen.</span>');return}
+  if(typeof BarcodeDetectionAPI==='undefined'){setRes('<span class="warn">Scanner-Modul konnte nicht geladen werden. Bitte Internetverbindung prüfen oder die Nummer eintippen.</span>');return}
   const v=$('vid');
   let stream;
   try{stream=await navigator.mediaDevices.getUserMedia({video:{facingMode:{ideal:'environment'},width:{ideal:1920},height:{ideal:1080}},audio:false})}
@@ -377,17 +377,13 @@ async function startScan(){
   await v.play().catch(()=>{});
   $('scanBox').style.display='block';
   setRes('<span class="muted">Kamera läuft … Strichcode mittig halten.</span>');
-  const cv=document.createElement('canvas');
-  const cx=cv.getContext('2d',{willReadFrequently:true});
+  const det=new BarcodeDetectionAPI.BarcodeDetector({formats:['code_128','ean_13','ean_8','code_39','qr_code']});
   scanTimer=setInterval(async()=>{
-    if(scanBusy||!scanStream||v.readyState<2||!v.videoWidth)return;
+    if(scanBusy||!scanStream||v.readyState<2)return;
     scanBusy=true;
     try{
-      cv.width=v.videoWidth;cv.height=v.videoHeight;
-      cx.drawImage(v,0,0,cv.width,cv.height);
-      const img=cx.getImageData(0,0,cv.width,cv.height);
-      const res=await ZXingWASM.readBarcodes(img,{formats:['Code128','EAN13','EAN8','Code39','QRCode'],tryHarder:true,maxNumberOfSymbols:1});
-      const raw=(res&&res[0]&&res[0].text)||'';
+      const found=await det.detect(v);
+      const raw=(found&&found[0]&&found[0].rawValue)||'';
       if(raw){
         const digits=raw.replace(/\D/g,'');
         stopScan();
@@ -396,7 +392,7 @@ async function startScan(){
       }
     }catch(e){setRes('<span class="warn">Lesefehler: '+esc((e&&e.message)||String(e))+'</span>')}
     scanBusy=false;
-  },300);
+  },250);
 }
 function stopScan(){
   clearInterval(scanTimer);scanTimer=null;scanBusy=false;
