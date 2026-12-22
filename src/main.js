@@ -1,4 +1,5 @@
 import { BarcodeDetector, setZXingModuleOverrides } from 'barcode-detector/ponyfill';
+import { sucheStarten } from './suche.js';
 import wasmUrl from 'zxing-wasm/reader/zxing_reader.wasm?url';
 // Rechenkern aus der App selbst laden (offline), nicht aus dem Netz
 setZXingModuleOverrides({ locateFile: (pfad, vorne) => (pfad.endsWith('.wasm') ? wasmUrl : vorne + pfad) });
@@ -353,13 +354,21 @@ $('nr').addEventListener('keydown',e=>{if(e.key==='Enter')checkInput()});
 $('nm').addEventListener('keydown',e=>{if(e.key==='Enter')checkInput()});
 $('photoBtn').onclick=startScan;
 $('stopScan').onclick=stopScan;
-let scanTimer=null, scanStream=null, scanBusy=false;
-async function startScan(){
-  if(scanStream)return;
-  const v=$('vid');
+let scanTimer=null, scanStream=null, scanBusy=false, scanStart=false;
+// Artikelnummer aus allen Codes im Bild: bekannte Nummer zuerst, sonst ein Strichcode mit mindestens 8 Ziffern
+function artikelAus(funde){
+  const k=funde.map(f=>({nr:norm(String(f.rawValue||'').replace(/\D/g,'').slice(0,8)),strich:!/qr|matrix|aztec|pdf|maxi/.test(f.format||'')})).filter(x=>/^\d{3}\.\d{3}\.\d{2}$/.test(x.nr));
+  const t=k.find(x=>CAT[x.nr])||k.find(x=>x.strich);
+  return t?t.nr:'';
+}
+// Kamera für beide Ansichten. Ruft gefunden(nr) bei jedem Lesen auf, gibt bei Fehler einen Text zurück.
+async function kameraAn(v,gefunden,lesefehler){
+  if(scanStream||scanStart)return 'Kamera läuft schon.';
+  scanStart=true;
   let stream;
   try{stream=await navigator.mediaDevices.getUserMedia({video:{facingMode:{ideal:'environment'},width:{ideal:1920},height:{ideal:1080}},audio:false})}
-  catch(err){setRes('<span class="warn">Kamera nicht gestartet ('+(err&&err.name||'unbekannt')+'). Bitte den Kamerazugriff für Chrome in den iPhone-Einstellungen erlauben.</span>');return}
+  catch(err){scanStart=false;return 'Bitte den Kamerazugriff für Chrome in den iPhone-Einstellungen erlauben. ('+(err&&err.name||'unbekannt')+')'}
+  scanStart=false;
   scanStream=stream;
   try{
     const spur=stream.getVideoTracks()[0];
@@ -370,31 +379,30 @@ async function startScan(){
   v.muted=true;
   v.srcObject=stream;
   await v.play().catch(()=>{});
-  $('scanBox').style.display='block';
-  setRes('<span class="muted">Kamera läuft … Strichcode mittig halten.</span>');
   const det=new BarcodeDetector();
   scanTimer=setInterval(async()=>{
-    if(scanBusy||!scanStream||v.readyState<2)return;
+    if(scanBusy||scanStream!==stream||v.readyState<2)return;
     scanBusy=true;
     try{
-      const found=await det.detect(v);
-      const raw=(found&&found[0]&&found[0].rawValue)||'';
-      if(raw){
-        const digits=raw.replace(/\D/g,'');
-        stopScan();
-        if(digits){const art=digits.length>8?digits.slice(0,8):digits;$('nr').value=art.length===8?norm(art):art;checkInput()}
-        else setRes('<span class="warn">Code erkannt, aber ohne Zahlen: '+esc(raw)+'</span>');
-      }
-    }catch(e){setRes('<span class="warn">Lesefehler: '+esc((e&&e.message)||String(e))+'</span>')}
+      const nr=artikelAus(await det.detect(v)||[]);
+      if(nr&&scanStream===stream)gefunden(nr);
+    }catch(e){lesefehler((e&&e.message)||String(e))}
     scanBusy=false;
   },250);
+  return '';
 }
-function stopScan(){
+function kameraAus(){
   clearInterval(scanTimer);scanTimer=null;scanBusy=false;
   if(scanStream){scanStream.getTracks().forEach(t=>t.stop());scanStream=null}
-  $('vid').srcObject=null;
-  $('scanBox').style.display='none';
+  $('vid').srcObject=null;$('vidSuche').srcObject=null;
 }
+async function startScan(){
+  $('scanBox').style.display='block';
+  setRes('<span class="muted">Kamera läuft … Strichcode mittig halten.</span>');
+  const f=await kameraAn($('vid'),nr=>{stopScan();$('nr').value=nr;checkInput()},m=>setRes('<span class="warn">Lesefehler: '+esc(m)+'</span>'));
+  if(f&&!scanStream){$('scanBox').style.display='none';setRes('<span class="warn">Kamera nicht gestartet. '+esc(f)+'</span>')}
+}
+function stopScan(){kameraAus();$('scanBox').style.display='none'}
 
 $('copy').onclick=()=>{
   const txt=[...S.piles].sort((a,b)=>a.n-b.n).map(p=>pname(p)+'\n'+p.items.map(i=>`  - ${(i.qty||1)}x ${i.name}${i.nr?' ('+i.nr+')':''}`).join('\n')).join('\n\n');
@@ -409,3 +417,16 @@ $('reset').onclick=()=>{
 renderPiles();
 abgleich();
 
+// Umschalter Sortieren / Teil suchen
+const suche=sucheStarten({CAT,PLAN,RUECK,SCHRAENKE,esc,kameraAn,kameraAus});
+function ansicht(a){
+  suche.stopp();if(scanStream)stopScan();
+  $('sortieren').style.display=a==='suchen'?'none':'block';
+  $('suchen').style.display=a==='suchen'?'block':'none';
+  $('tSort').className=a==='suchen'?'sec':'on';$('tSuch').className=a==='suchen'?'on':'sec';
+  try{localStorage.setItem('ikea-ansicht',a)}catch(e){}
+}
+$('tSort').onclick=()=>ansicht('sortieren');
+$('tSuch').onclick=()=>ansicht('suchen');
+let start='sortieren';try{start=localStorage.getItem('ikea-ansicht')||start}catch(e){}
+ansicht(start);
