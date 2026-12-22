@@ -380,10 +380,11 @@ function artikelAus(funde,b,h){
 // Bildausschnitt fürs Lesen: nur was man im Kamerafenster sieht, reihum verschieden aufbereitet
 const leinwand=document.createElement('canvas'), stift=leinwand.getContext('2d',{willReadFrequently:true});
 function ausschnitt(v,art){
-  const k=Math.max(v.clientWidth/v.videoWidth,v.clientHeight/v.videoHeight)||1;
-  let b=Math.min(v.videoWidth,v.clientWidth/k), h=Math.min(v.videoHeight,v.clientHeight/k*1.15);
+  const feld=v.parentNode, k=Math.max(feld.clientWidth/v.videoWidth,feld.clientHeight/v.videoHeight)||1;
+  let b=Math.min(v.videoWidth,feld.clientWidth/k), h=Math.min(v.videoHeight,feld.clientHeight/k*1.15);
+  if(nah){b/=2;h/=2}
   if(art===3){b*=.6;h*=.7}
-  const f=art===3?Math.min(2,1400/b):Math.min(1,1920/b);
+  const f=art===3||nah?Math.min(2,1400/b):Math.min(1,1920/b);
   leinwand.width=Math.round(b*f);leinwand.height=Math.round(h*f);
   stift.drawImage(v,(v.videoWidth-b)/2,(v.videoHeight-h)/2,b,h,0,0,leinwand.width,leinwand.height);
   const bild=stift.getImageData(0,0,leinwand.width,leinwand.height);
@@ -419,13 +420,15 @@ async function kameraAn(v,gefunden,lesefehler){
   if(scanStream||scanStart)return 'Kamera läuft schon.';
   scanStart=true;
   let stream;
-  try{stream=await navigator.mediaDevices.getUserMedia({video:{facingMode:{ideal:'environment'},width:{ideal:1920},height:{ideal:1080}},audio:false})}
+  try{stream=await navigator.mediaDevices.getUserMedia({video:{facingMode:{ideal:'environment'},width:{ideal:2560},height:{ideal:1440}},audio:false})}
   catch(err){scanStart=false;return 'Bitte den Kamerazugriff für Chrome in den iPhone-Einstellungen erlauben. ('+(err&&err.name||'unbekannt')+')'}
   scanStart=false;
   scanStream=stream;scanSpur=stream.getVideoTracks()[0];licht=nah=false;unbekannt='';
   const kann=faehig();
   try{if(kann.focusMode&&kann.focusMode.includes('continuous'))await scanSpur.applyConstraints({advanced:[{focusMode:'continuous'}]})}catch(e){}
   hilfen('');
+  // iPhone behält sonst beim zweiten Start die alte Bildgröße: jedes Mal ein frisches Videofeld
+  const frisch=v.cloneNode();v.replaceWith(frisch);v=frisch;
   v.setAttribute('playsinline','');
   v.muted=true;
   v.srcObject=stream;
@@ -447,30 +450,20 @@ async function kameraAn(v,gefunden,lesefehler){
 // Taschenlampe und Zoom (Knöpfe unter beiden Kamerabildern)
 function faehig(){try{return scanSpur&&scanSpur.getCapabilities&&scanSpur.getCapabilities()||{}}catch(e){return {}}}
 function hilfen(text){
-  const z=faehig().zoom;
   document.querySelectorAll('[data-licht]').forEach(k=>{k.textContent=licht?'🔦 Licht aus':'🔦 Licht an';k.className=licht?'on':'sec'});
-  document.querySelectorAll('[data-nah]').forEach(k=>{k.style.display=z&&z.max>=2?'':'none';k.textContent=nah?'🔍 Zoom aus':'🔍 Zoom 2×';k.className=nah?'on':'sec'});
+  document.querySelectorAll('[data-nah]').forEach(k=>{k.textContent=nah?'🔍 Zoom aus':'🔍 Zoom 2×';k.className=nah?'on':'sec'});
+  document.querySelectorAll('.kamera').forEach(k=>k.classList.toggle('nah',nah));
   document.querySelectorAll('[data-kamtext]').forEach(k=>{k.textContent=text});
-}
-async function stelle(){
-  const o={};
-  if('torch' in faehig()||licht)o.torch=licht;
-  const z=faehig().zoom;if(z&&z.max>=2)o.zoom=nah?2*Math.max(1,z.min):Math.max(1,z.min);
-  await scanSpur.applyConstraints({advanced:Object.keys(o).map(k=>({[k]:o[k]}))});
 }
 document.querySelectorAll('[data-licht]').forEach(k=>k.onclick=async()=>{
   if(!scanSpur)return;
   licht=!licht;let text='';
-  try{await stelle();const s=scanSpur.getSettings();if(licht&&s.torch!==true&&!faehig().torch)throw 0}
+  try{await scanSpur.applyConstraints({advanced:[{torch:licht}]});if(licht&&scanSpur.getSettings().torch!==true&&!faehig().torch)throw 0}
   catch(e){licht=false;text='Das Licht lässt sich in diesem Browser nicht einschalten.'}
   hilfen(text);
 });
-document.querySelectorAll('[data-nah]').forEach(k=>k.onclick=async()=>{
-  if(!scanSpur)return;
-  nah=!nah;let text='';
-  try{await stelle()}catch(e){nah=false;text='Zoom geht in diesem Browser nicht.'}
-  hilfen(text);
-});
+// Zoom rechnet die App selbst: Bild und gelesener Ausschnitt werden gleich vergrößert
+document.querySelectorAll('[data-nah]').forEach(k=>k.onclick=()=>{nah=!nah;hilfen('')});
 function kameraAus(){
   clearInterval(scanTimer);scanTimer=null;scanBusy=false;scanSpur=null;
   if(scanStream){scanStream.getTracks().forEach(t=>t.stop());scanStream=null}

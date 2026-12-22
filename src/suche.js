@@ -95,7 +95,7 @@ export function sucheStarten({CAT,PLAN,RUECK,SCHRAENKE,esc,kameraAn,kameraAus}){
     $('suchNeu').style.display=st.da&&!laeuft?'inline-block':'none';
     $('auswahl').style.display=laeuft||fertig?'none':'block';
     $('suchKamera').style.display=laeuft||fertig?'block':'none';
-    $('vidSuche').style.display=fertig?'none':'block';
+    $('vidSuche').parentNode.style.display=fertig?'none':'block';
     $('suchStopp').textContent=fertig?'Neue Suche':'Kamera aus / Auswahl ändern';
     if(fertig)$('suchStart').style.display=$('suchNeu').style.display='none';
   }

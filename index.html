@@ -63,7 +63,9 @@ button.sec.danger{background:transparent;color:var(--danger);border-color:var(--
 .chips{display:flex;flex-wrap:wrap;gap:8px;margin-top:8px}
 .chip{display:flex;align-items:center;gap:8px;padding:9px 12px;border:1px solid var(--line);border-radius:8px;opacity:1;font-size:15px}
 .chip input{width:20px;height:20px;margin:0;padding:0}
-#vidSuche{width:100%;height:22vh;object-fit:cover;border-radius:8px;background:#000;display:block}
+.kamera{position:relative;width:100%;height:22vh;overflow:hidden;border-radius:8px;background:#000}
+.kamera.nah video{transform:translateY(-50%) scale(2)!important}
+.kamera video{position:absolute;left:0;top:50%;width:100%;height:auto;min-height:100%;object-fit:cover;transform:translateY(-50%);display:block}
 .signal{min-height:120px;display:flex;flex-direction:column;justify-content:center;text-align:center;gap:4px;border-radius:10px;padding:12px;margin:10px 0;color:#fff}
 .signal b{font-size:24px;line-height:1.2}
 .signal.bereit{background:#4a4f55}
@@ -79,7 +81,7 @@ button.sec.danger{background:transparent;color:var(--danger);border-color:var(--
 </head>
 <body>
 <main>
-<h1>Haufen-Sortierer <small>Version 18 · Licht und blasse Codes</small></h1>
+<h1>Haufen-Sortierer <small>Version 19 · Kamerabild und Zoom</small></h1>
 <div class="seg"><button id="tSort">Sortieren</button><button id="tSuch" class="sec">Teil suchen</button><button id="tBau" class="sec">Aufbauen</button></div>
 <p id="startFehler" class="warn" style="display:none">Die App wurde nicht vollständig geladen. Bitte die Seite neu laden.</p>
 
@@ -93,8 +95,8 @@ button.sec.danger{background:transparent;color:var(--danger);border-color:var(--
   <div id="lose"></div>
 </div>
 <div id="suchKamera" class="card" style="display:none">
-  <video id="vidSuche" playsinline muted></video>
-  <div class="seg" style="margin-top:8px"><button type="button" class="sec" data-licht>🔦 Licht an</button><button type="button" class="sec" data-nah style="display:none">🔍 Zoom 2×</button></div><p class="warn" data-kamtext style="margin:4px 0 0"></p>
+  <div class="kamera"><video id="vidSuche" playsinline muted></video></div>
+  <div class="seg" style="margin-top:8px"><button type="button" class="sec" data-licht>🔦 Licht an</button><button type="button" class="sec" data-nah>🔍 Zoom 2×</button></div><p class="warn" data-kamtext style="margin:4px 0 0"></p>
   <div id="signal" class="signal bereit" role="status"></div>
   <button class="sec" id="suchStopp" style="width:100%">Kamera aus / Auswahl ändern</button>
 </div>
@@ -123,7 +125,7 @@ button.sec.danger{background:transparent;color:var(--danger);border-color:var(--
   <div class="row" style="margin-top:8px">
     <button id="go">Prüfen</button>
   </div>
-  <div id="scanBox" style="display:none;margin-top:10px"><video id="vid" playsinline muted style="width:100%;max-height:22vh;object-fit:cover;border-radius:8px;background:#000"></video><div class="seg" style="margin-top:8px"><button type="button" class="sec" data-licht>🔦 Licht an</button><button type="button" class="sec" data-nah style="display:none">🔍 Zoom 2×</button></div><p class="warn" data-kamtext style="margin:4px 0 0"></p><div class="row" style="margin-top:6px"><button class="sec" id="stopScan">Abbrechen</button></div><p class="muted">Strichcode oder den quadratischen Code daneben in die Bildmitte halten. Bei blassem Druck: Licht an und langsam näher ran.</p></div>
+  <div id="scanBox" style="display:none;margin-top:10px"><div class="kamera"><video id="vid" playsinline muted></video></div><div class="seg" style="margin-top:8px"><button type="button" class="sec" data-licht>🔦 Licht an</button><button type="button" class="sec" data-nah>🔍 Zoom 2×</button></div><p class="warn" data-kamtext style="margin:4px 0 0"></p><div class="row" style="margin-top:6px"><button class="sec" id="stopScan">Abbrechen</button></div><p class="muted">Strichcode oder den quadratischen Code daneben in die Bildmitte halten. Bei blassem Druck: Licht an und langsam näher ran.</p></div>
   <div id="res" style="margin-top:10px;position:relative;z-index:1"></div>
 </div>
 
