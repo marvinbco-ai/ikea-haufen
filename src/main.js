@@ -76,30 +76,49 @@ const CAT={
 "704.636.00":["VÅGDAL Verbindungskabel 3.5 m",0],
 "503.349.25":["KUNGSFORS Boden Edelstahl 60",0]
 };
-// Planung (IKEA Kitchen Planner, 142 Produkte): Artikel -> Menge
-const PLAN={"005.683.61":1,"005.683.80":1,"005.725.46":2,"006.006.67":1,"103.115.39":1,"104.272.62":5,"105.683.70":1,"105.683.89":1,"105.917.28":2,"106.006.76":4,"106.041.65":2,"203.178.52":1,"205.683.60":1,"205.683.79":2,"305.683.74":1,"305.683.88":3,"305.917.27":1,"306.006.56":1,"306.006.61":2,"404.449.34":1,"405.917.17":1,"405.917.84":4,"406.006.65":1,"406.204.80":1,"503.349.25":1,"504.468.81":2,"505.683.68":3,"505.683.73":2,"505.916.89":1,"505.917.26":1,"506.006.60":1,"506.006.98":1,"506.007.02":1,"506.094.44":2,"602.056.64":6,"603.351.99":1,"604.612.77":2,"605.285.84":2,"605.916.79":1,"605.917.16":1,"606.006.69":2,"703.351.89":1,"704.624.79":2,"704.636.00":2,"705.285.69":2,"705.560.67":6,"705.683.91":3,"705.917.11":2,"706.006.64":1,"706.007.01":1,"706.089.38":1,"805.248.82":13,"805.761.83":14,"805.917.15":2,"805.917.82":6,"905.683.66":2,"905.683.71":4,"905.683.90":3,"905.917.05":1,"905.917.10":3,"905.917.29":1,"906.007.00":1};
-// Kleine Lieferung (einbauen) und große Lieferung (Mail)
-const KLEIN={"305.917.27":1,"106.006.76":1,"306.006.61":1,"306.006.56":1,"506.006.98":1,"705.683.91":1,"905.683.90":1,"805.917.82":2,"303.669.17":1};
-const GROSS={"005.683.80":1,"005.725.46":2,"006.006.67":1,"103.115.39":1,"104.272.62":4,"105.683.70":1,"105.683.89":1,"105.917.28":2,"106.006.76":3,"106.041.65":2,"203.178.52":1,"205.683.60":1,"205.683.79":2,"305.683.74":1,"305.683.88":3,"305.917.27":1,"306.006.61":1,"404.449.34":1,"405.917.17":1,"405.917.84":4,"406.006.65":1,"406.204.80":1,"503.349.25":1,"504.468.81":2,"505.683.68":3,"505.683.73":2,"505.916.89":1,"505.917.26":1,"506.006.60":1,"506.007.02":1,"506.094.44":2,"602.056.64":4,"603.351.99":1,"604.612.77":2,"605.285.84":2,"605.916.79":1,"605.917.16":1,"606.006.69":2,"703.351.89":1,"704.624.79":2,"704.636.00":2,"705.285.69":2,"705.560.67":10,"705.683.72":2,"705.683.91":2,"705.917.11":2,"706.006.64":1,"706.007.01":1,"706.089.38":1,"805.248.82":16,"805.761.83":14,"805.917.15":2,"805.917.82":4,"905.683.66":2,"905.683.71":4,"905.683.90":2,"905.917.05":1,"905.917.10":3,"905.917.29":1,"905.917.86":1,"906.007.00":1};
-const EXPECTED_KORPUSSE=17;
+// Planung v2 (22.12.2026, 140 Produkte, 4.109,94 €): Artikel -> Menge
+const PLAN={"005.683.61":1,"005.683.80":1,"005.725.46":2,"006.006.67":1,"103.115.39":1,"104.272.62":5,"105.683.70":1,"105.683.89":1,"105.917.28":1,"106.006.76":4,"106.041.65":2,"203.178.52":1,"205.683.60":1,"205.683.79":2,"305.683.74":1,"305.683.88":3,"305.917.27":2,"306.006.56":1,"306.006.61":2,"404.449.34":1,"405.917.17":1,"405.917.84":4,"406.006.65":1,"406.204.80":1,"503.349.25":1,"504.468.81":2,"505.683.68":3,"505.683.73":2,"505.916.89":1,"505.917.26":1,"506.006.60":1,"506.006.98":1,"506.007.02":1,"506.094.44":2,"602.056.64":5,"603.351.99":1,"604.612.77":2,"605.285.84":2,"605.916.79":1,"605.917.16":1,"606.006.69":2,"703.351.89":1,"704.624.79":2,"704.636.00":2,"705.285.69":2,"705.560.67":6,"705.683.91":3,"705.917.11":2,"706.006.64":1,"706.007.01":1,"706.089.38":1,"805.248.82":13,"805.761.83":14,"805.917.15":2,"805.917.82":6,"905.683.66":2,"905.683.71":4,"905.683.90":3,"905.917.05":1,"905.917.10":3,"906.007.00":1};
+// Schränke der Planung v2: s = Nummer im Plan, k = Korpus, t = Teile mit Menge
+const SCHRAENKE=[
+{"s":1,"k":"305.917.27","t":{"305.917.27":1,"705.683.91":1,"905.683.90":3,"106.006.76":3,"306.006.61":1}},
+{"s":2,"k":"805.917.15","t":{"805.917.15":1,"305.683.74":1,"405.917.84":1,"805.248.82":2}},
+{"s":3,"k":"505.916.89","t":{"505.916.89":1,"105.683.70":1,"805.248.82":2,"805.917.82":4}},
+{"s":5,"k":"905.917.05","t":{"905.917.05":1,"305.683.88":1,"506.006.60":1}},
+{"s":7,"k":"605.916.79","t":{"605.916.79":1,"705.683.91":2,"106.006.76":1,"706.006.64":1,"404.449.34":1,"706.089.38":1,"103.115.39":1,"203.178.52":1,"406.204.80":1}},
+{"s":8,"k":"805.917.15","t":{"805.917.15":1,"005.683.80":1,"205.683.79":1,"006.006.67":1,"506.007.02":1,"104.272.62":1,"405.917.84":1,"805.248.82":1}},
+{"s":9,"k":"905.917.10","t":{"905.917.10":1,"505.683.68":1,"805.248.82":1}},
+{"s":10,"k":"305.917.27","t":{"305.917.27":1,"105.683.89":1,"505.683.73":2,"306.006.61":1,"606.006.69":2,"906.007.00":1,"104.272.62":2}},
+{"s":11,"k":"505.917.26","t":{"505.917.26":1,"205.683.79":1,"305.683.88":1,"605.285.84":1,"405.917.84":1,"704.624.79":1,"805.248.82":1}},
+{"s":12,"k":"105.917.28","t":{"105.917.28":1,"905.683.71":2,"805.248.82":2}},
+{"s":13,"k":"905.917.10","t":{"905.917.10":1,"505.683.68":1,"306.006.56":1,"506.006.98":1,"705.285.69":1,"104.272.62":1,"805.917.82":1}},
+{"s":14,"k":"405.917.17","t":{"405.917.17":1,"905.683.66":2,"405.917.84":1,"805.248.82":2}},
+{"s":15,"k":"905.917.10","t":{"905.917.10":1,"505.683.68":1,"406.006.65":1,"706.007.01":1,"705.285.69":1,"104.272.62":1,"805.917.82":1}},
+{"s":16,"k":"605.917.16","t":{"605.917.16":1,"305.683.88":1,"605.285.84":1,"704.624.79":1}},
+{"s":17,"k":"705.917.11","t":{"705.917.11":1,"905.683.71":1,"805.248.82":1}},
+{"s":18,"k":"705.917.11","t":{"705.917.11":1,"905.683.71":1,"805.248.82":1}}
+];
 
 // Rückgabe-Liste aus der PPTX (fest). Dazu kommt alles, was über die Planung hinausgeht.
 const RUECK={"105.917.28":1,"905.917.29":1,"705.683.72":2,"805.248.82":2,"905.917.86":1};
-// Abgleich: Plan gegen Scans, Überschuss und Fehlmengen
+// Gezählt wird immer aus den Haufen, damit Löschen und +/− sofort stimmen
+const menge=(p,nr)=>p.items.reduce((t,it)=>t+(it.nr===nr?(it.qty||1):0),0);
+const gesamt=nr=>S.piles.reduce((t,p)=>t+menge(p,nr),0);
+const rueckMenge=nr=>S.piles.filter(p=>p.kind==='rueck').reduce((t,p)=>t+menge(p,nr),0);
+const pname=p=>p.kind==='rueck'?'Zurückgeben':p.sk?`Schrank ${p.sk} · ${p.title}`:p.kind==='sonder'?`Haufen ${p.title}`:`#${p.n} · ${p.title}`;
+const cname=nr=>(CAT[nr]||[nr])[0];
 function abgleich(){
-  const z=S.zaehl||{};
-  const keys=new Set([...Object.keys(PLAN),...Object.keys(z)]);
-  const rows=[...keys].map(nr=>{const plan=PLAN[nr]||0,n=(z[nr]&&z[nr].n)||0;return{nr,plan,n,d:n-plan,name:(CAT[nr]||['(nicht im Katalog)'])[0]}}).filter(r=>r.d);
-  const over=rows.filter(r=>r.d>0).sort((a,b)=>b.d-a.d), short=rows.filter(r=>r.d<0);
-  const line=r=>`<div class="item"><span>${esc(r.name)} <small>${esc(r.nr)}</small></span><span class="muted">${r.plan} geplant · ${r.n} gescannt</span><b>${r.d>0?'+'+r.d:r.d}</b></div>`;
-  const rueck=S.piles.filter(p=>p.kind==='rueck').reduce((t,p)=>t+p.items.reduce((u,it)=>u+(it.qty||1),0),0);
-  $('back').innerHTML=`<div class="msg">Zurückgeben: ${rueck} Teile</div><p class="muted">Liegen im Haufen „Zurückgeben“. Das sind die Teile aus der PPTX-Liste und alles, was über die Planung hinausgeht.</p>`;
-  $('abg').innerHTML=`<div class="msg">Überschuss (mehr gescannt als geplant): ${over.length}</div>${over.map(line).join('')||'<span class="ok">Keiner</span>'}<div class="msg" style="margin-top:12px">Fehlt (weniger gescannt als geplant): ${short.length}</div>${short.map(line).join('')||'<span class="ok">Keiner</span>'}<p class="muted">Basis: IKEA-Planung gegen die gescannten Teile. Bitte Zahlen gegenprüfen.</p>`;
+  const zeile=(nr,q,info)=>`<div class="item"><span>${esc(cname(nr))} <small>${esc(nr)}</small></span><span class="muted">${info}</span><b>${q}×</b></div>`;
+  const offen=Object.keys(RUECK).map(nr=>({nr,q:RUECK[nr]-rueckMenge(nr)})).filter(r=>r.q>0);
+  const fehlt=Object.keys(PLAN).map(nr=>({nr,q:PLAN[nr]-(gesamt(nr)-rueckMenge(nr))})).filter(r=>r.q>0);
+  $('back').innerHTML=`<div class="msg">Rückgabe-Liste: noch nicht gescannt</div>${offen.map(r=>zeile(r.nr,r.q,'')).join('')||'<span class="ok">Alles auf dem Haufen Zurückgeben</span>'}`;
+  $('abg').innerHTML=`<details><summary class="msg">Planung v2: noch ${fehlt.reduce((t,r)=>t+r.q,0)} von 140 Teilen nicht gescannt</summary>${fehlt.map(r=>zeile(r.nr,r.q,`von ${PLAN[r.nr]}`)).join('')||'<span class="ok">Alles da</span>'}</details>`;
 }
 
 let S=load();
-S.zaehl=S.zaehl||{};
-function fresh(){return{piles:[],rem:{},n:1,zaehl:{}}}
+delete S.zaehl;
+// Vorhandene Korpus-Haufen den Schränken der Planung zuordnen
+S.piles.forEach(p=>{if(p.kind==='korpus'&&!p.sk&&p.nr){const c=freierSchrank(p.nr);if(c)p.sk=c.s}});
+function fresh(){return{piles:[],rem:{},n:1}}
 function load(){
   try{
     const d=JSON.parse(localStorage.getItem(KEY));
@@ -115,7 +134,7 @@ function load(){
   return fresh();
 }
 function persist(){try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}}
-function save(){persist();renderPiles()}
+function save(){persist();renderPiles();abgleich()}
 
 function norm(v){const d=v.replace(/\D/g,'');return d.length===8?d.slice(0,3)+'.'+d.slice(3,6)+'.'+d.slice(6):v.trim()}
 function widthOf(t){const m=/(\d+)\s*x\s*\d+/i.exec(t||'')||/(\d+)\s*cm/i.exec(t||'');return m?+m[1]:null}
@@ -123,13 +142,15 @@ function groupOf(t){
   if(/Spüle|Mischbatt|Siphon|Kappe/i.test(t))return 'Spüle';
   if(/Arbeitsplatte|Wandabschluss/i.test(t))return 'Arbeitsplatte';
   if(/LED|Treiber|Fernbedienung|Kabel/i.test(t))return 'Beleuchtung';
+  if(/Griff/i.test(t))return 'Griffe';
+  if(/KUNGSFORS/i.test(t))return 'Regal';
   if(/Sockel|Bein|Aufhängeschiene|Deckseite/i.test(t))return 'Sockel & Deckseiten';
   return null;
 }
 function newId(){return 'p'+Date.now().toString(36)+Math.random().toString(36).slice(2,6)}
 function mkPile(kind,title,nr){const p={id:newId(),n:S.n++,kind,title,nr:nr||null,w:kind==='korpus'?widthOf(title):null,items:[]};S.piles.push(p);return p}
 function addItem(p,nr,name,lief){
-  const same=p.items.find(it=>(nr?it.nr===nr:it.name===name)&&it.lief===lief);
+  const same=p.items.find(it=>(nr?it.nr===nr:it.name===name));
   if(same){same.qty=(same.qty||1)+1;return}
   p.items.push({nr:nr||null,name:name||'',lief,qty:1,ts:Date.now()});
 }
@@ -154,18 +175,35 @@ function suggest(label){
 }
 
 function setRes(html){$('res').innerHTML=html}
-function lbl(l){return l==='klein'?'klein':l==='gross'?'groß':''}
 
-
-// Entscheidet, ob ein gescanntes Teil zurückgeht: PPTX-Liste plus Überschuss über die Planung
-function zurueckPruefen(nr){
-  const z=S.zaehl[nr]||{n:0,r:0};
-  z.n++;
-  const soll=Math.max(RUECK[nr]||0,z.n-(PLAN[nr]||0));
-  const zurueck=z.r<soll;
-  if(zurueck)z.r++;
-  S.zaehl[nr]=z;
-  return zurueck;
+// Schrank dieses Korpus-Typs, für den noch kein Korpus gescannt ist
+function freierSchrank(nr){return SCHRAENKE.find(c=>c.k===nr&&!S.piles.some(p=>p.sk===c.s&&menge(p,nr)>0))}
+function schrankHaufen(c){
+  let p=S.piles.find(x=>x.sk===c.s);
+  if(!p){p=mkPile('korpus',cname(c.k).replace(/^METOD /,''),c.k);p.sk=c.s}
+  return p;
+}
+// Schrank, der dieses Teil laut Planung noch braucht. Zuerst die, deren Haufen schon liegt.
+function schrankFuer(nr){
+  const braucht=SCHRAENKE.filter(c=>{const p=S.piles.find(x=>x.sk===c.s);return (c.t[nr]||0)>(p?menge(p,nr):0)});
+  return braucht.find(c=>S.piles.some(p=>p.sk===c.s))||braucht[0]||null;
+}
+// Zurück geht: PPTX-Liste, danach alles, was über die Planung hinausgeht (nur bekannte Artikel)
+function gehtZurueck(nr){
+  return rueckMenge(nr)<Math.max(RUECK[nr]||0,gesamt(nr)+1-(PLAN[nr]||0));
+}
+// Teil ablegen und groß anzeigen, wohin es gehört
+function ablegen(p,nr,label,neu,zusatz){
+  addItem(p,nr,label,null);
+  save();
+  setRes(`<div class="ziel ${p.kind}"><small>${neu?'Neuer Haufen':'Auf den Haufen'}</small><b>${esc(pname(p))}</b><span>${esc(label)}</span>${zusatz?`<span>${esc(zusatz)}</span>`:''}</div>
+    <button class="sec" id="undo">Rückgängig</button>`);
+  $('undo').onclick=()=>{
+    const i=p.items.findIndex(it=>nr?it.nr===nr:it.name===label);
+    if(i>=0)changeItem(p.id,i,-1);
+    setRes('<span class="muted">Rückgängig gemacht.</span>');
+  };
+  clearInputs();
 }
 
 function checkInput(){
@@ -175,17 +213,27 @@ function checkInput(){
   const cat=nr&&CAT[nr];
   const label=nm||(cat?cat[0]:nr);
   const key=nr||nm.toLowerCase();
-  if(nr&&zurueckPruefen(nr)){
-    let rp=S.piles.find(p=>p.kind==='rueck');
-    if(!rp)rp=mkPile('rueck','Zurückgeben',null);
-    addItem(rp,nr,label,null);
-    save();
-    setRes(`<div class="msg ok">Zurückgeben: ${esc(label)} <small>${esc(nr)}</small></div>`);
-    clearInputs();
-    return;
+  if(cat){
+    if(gehtZurueck(nr)){
+      let p=S.piles.find(x=>x.kind==='rueck');const neu=!p;
+      if(!p)p=mkPile('rueck','Zurückgeben',null);
+      return ablegen(p,nr,label,neu);
+    }
+    const c=cat[1]===1?freierSchrank(nr):schrankFuer(nr);
+    if(c){
+      const neu=!S.piles.some(p=>p.sk===c.s);
+      const p=schrankHaufen(c);
+      const da=cat[1]===1||menge(p,c.k)>0;
+      return ablegen(p,nr,label,neu,da?'':'Der Korpus dazu ist noch nicht gescannt.');
+    }
+    const g=groupOf(label);
+    if(g){
+      let p=S.piles.find(x=>x.kind==='sonder'&&x.title===g);const neu=!p;
+      if(!p)p=mkPile('sonder',g,null);
+      return ablegen(p,nr,label,neu);
+    }
+    return partFlow(nr,label,key);
   }
-  if(cat&&cat[1]===1)return korpusFlow(nr,label);
-  if(cat)return partFlow(nr,label,key);
   setRes(`<div class="msg">Unbekannter Artikel${nr?' '+esc(nr):''}: ${esc(label)}</div>
     <div class="muted">Ist das ein Korpus (Schrank-Grundkörper)?</div>
     <div class="row" style="margin-top:6px"><button id="isK">Ja, Korpus: neuer Haufen</button><button class="sec" id="isP">Nein, Zubehör</button></div>`);
@@ -198,7 +246,7 @@ function korpusFlow(nr,label){
   const p=mkPile('korpus',label,nr);
   addItem(p,nr,label,null);
   save();
-  setRes(`<div class="msg ok">Neuer Haufen #${p.n}: ${esc(p.title)} <small></small></div>`+
+  setRes(`<div class="msg ok">Neuer Haufen #${p.n}: ${esc(p.title)}</div>`+
     (dupes?`<div class="warn">Diesen Korpus-Typ gibt es schon in ${dupes} anderem Haufen. Das ist bei gleichen Schränken normal. Falls du dich verscannt hast:</div><button class="sec danger" id="undo">Haufen #${p.n} rückgängig machen</button>`:'')
   );
   if($('undo'))$('undo').onclick=()=>{deletePile(p);save();setRes('<span class="muted">Rückgängig gemacht.</span>')};
@@ -209,8 +257,8 @@ function partFlow(nr,label,key){
   const remId=S.rem[key];
   const remPile=remId&&pileById(remId);
   if(remPile){
-    setRes(`<div class="msg">Gehört zu Haufen #${remPile.n}: ${esc(remPile.title)}</div>
-      <div class="row"><button id="put">Dorthin legen </button><button class="sec" id="other">Anders wählen</button></div>
+    setRes(`<div class="msg">Gehört zu ${esc(pname(remPile))}</div>
+      <div class="row"><button id="put">Dorthin legen</button><button class="sec" id="other">Anders wählen</button></div>
       <div id="chooser"></div>`);
     $('put').onclick=()=>placeInto(remPile,nr,label,null);
     $('other').onclick=()=>showChooser(nr,label,key,null);
@@ -219,7 +267,7 @@ function partFlow(nr,label,key){
   const sug=suggest(label);
   const sp=sug&&sug.id?pileById(sug.id):null;
   setRes(`<div class="msg">${esc(label)}</div>`+
-    (sp?`<div class="ok">Vorschlag: Haufen #${sp.n} ${esc(sp.title)} <small>(${esc(sug.why)})</small></div>`:
+    (sp?`<div class="ok">Vorschlag: ${esc(pname(sp))} <small>(${esc(sug.why)})</small></div>`:
       sug&&sug.neu?`<div class="warn">Vorschlag: neuer Haufen „${esc(sug.neu)}“ <small>(${esc(sug.why)})</small></div>`:
       `<div class="warn">Kein eindeutiger Vorschlag.</div>`)+
     `<div class="row"><button id="accept">${sp?'Passt, dorthin legen':sug&&sug.neu?'Passt, neuer Haufen':'Auswählen'}</button></div><div id="chooser"></div>`);
@@ -231,7 +279,7 @@ function partFlow(nr,label,key){
 }
 
 function showChooser(nr,label,key,sug){
-  const opts=S.piles.map(p=>`<option value="${p.id}" ${sug&&sug.id===p.id?'selected':''}>#${p.n} · ${esc(p.title)}</option>`).join('');
+  const opts=S.piles.map(p=>`<option value="${p.id}" ${sug&&sug.id===p.id?'selected':''}>${esc(pname(p))}</option>`).join('');
   $('chooser').innerHTML=`<div class="card">
     <label>Haufen</label>
     <select id="pick"><option value="__new">+ Neuer Sonder-Haufen</option>${opts}</select>
@@ -255,29 +303,29 @@ function placeInto(p,nr,label,rememberKey){
   addItem(p,nr,label,null);
   if(rememberKey)S.rem[rememberKey]=p.id;
   save();
-  setRes(`<div class="msg ok">Gelegt in Haufen #${p.n}: ${esc(p.title)} <small></small></div>`);
+  setRes(`<div class="msg ok">Gelegt in ${esc(pname(p))}</div>`);
   clearInputs();
 }
 
-function clearInputs(){$('nr').value='';$('nm').value='';$('nr').focus()}
+function clearInputs(){$('nr').value='';$('nm').value=''}
 
 function renderPiles(){
-  const k=S.piles.filter(p=>p.kind==='korpus').length;
-  $('cnt').textContent=`· ${k} von ${EXPECTED_KORPUSSE} Korpussen · ${S.piles.length} Haufen`;
+  const k=S.piles.filter(p=>p.kind==='korpus'&&(!p.sk||menge(p,p.nr)>0)).length;
+  $('cnt').textContent=`· ${k} von ${SCHRAENKE.length} Korpussen · ${S.piles.length} Haufen`;
   const teile=S.piles.reduce((t,p)=>t+p.items.reduce((u,it)=>u+(it.qty||1),0),0);
   $('sum').textContent=`Teile in den Haufen: ${teile}`;
-  const list=[...S.piles].sort((a,b)=>a.n-b.n);
+  const list=[...S.piles].sort((a,b)=>(b.kind==='rueck')-(a.kind==='rueck')||(a.sk||99)-(b.sk||99)||a.n-b.n);
+  const offen=p=>{const c=p.sk&&SCHRAENKE.find(x=>x.s===p.sk);if(!c)return '';const f=Object.keys(c.t).map(nr=>[nr,c.t[nr]-menge(p,nr)]).filter(x=>x[1]>0);return f.length?`<p class="muted">Fehlt noch: ${f.map(x=>x[1]+'× '+esc(cname(x[0]))).join(', ')}</p>`:'<p class="ok">Vollständig</p>'};
   $('piles').innerHTML=list.length?list.map(p=>`<div class="card pile ${p.kind}">
-    <div class="row"><b>#${p.n} · ${esc(p.title)}</b><small>${p.items.reduce((s,it)=>s+(it.qty||1),0)} Teile</small></div>
+    <div class="row"><b>${esc(pname(p))}</b><small>${p.items.reduce((s,it)=>s+(it.qty||1),0)} Teile</small></div>
     ${p.items.map((it,i)=>`<div class="item">
       <span>${esc(it.name)}${it.nr?` <small>${esc(it.nr)}</small>`:''}</span>
       <span class="r">
-        ${it.lief?`<span class="badge ${it.lief}">${lbl(it.lief)}</span>`:''}
         <button class="sec small" data-dec="${p.id}:${i}">−</button>
         <b>${it.qty||1}×</b>
         <button class="sec small" data-inc="${p.id}:${i}">+</button>
         <button class="sec danger small" data-del="${p.id}:${i}">×</button>
-      </span></div>`).join('')}
+      </span></div>`).join('')}${offen(p)}
   </div>`).join(''):'<p class="muted">Noch keine Haufen. Scanne den ersten Korpus.</p>';
 }
 
@@ -349,7 +397,7 @@ function stopScan(){
 }
 
 $('copy').onclick=()=>{
-  const txt=[...S.piles].sort((a,b)=>a.n-b.n).map(p=>`#${p.n} ${p.title}\n`+p.items.map(i=>`  - ${(i.qty||1)}x ${i.name}${i.nr?' ('+i.nr+')':''}${i.lief?' ['+lbl(i.lief)+']':''}`).join('\n')).join('\n\n');
+  const txt=[...S.piles].sort((a,b)=>a.n-b.n).map(p=>pname(p)+'\n'+p.items.map(i=>`  - ${(i.qty||1)}x ${i.name}${i.nr?' ('+i.nr+')':''}`).join('\n')).join('\n\n');
   navigator.clipboard?.writeText(txt).then(()=>setRes('<span class="ok">Übersicht kopiert.</span>')).catch(()=>setRes('<span class="warn">Kopieren nicht möglich. Bitte manuell markieren.</span>'));
 };
 let armed=false;
@@ -360,4 +408,4 @@ $('reset').onclick=()=>{
 
 renderPiles();
 abgleich();
-$('nr').focus();
+
