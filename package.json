@@ -7,7 +7,8 @@
   },
   "dependencies": {
     "barcode-detector": "3.2.6",
-    "zxing-wasm": "3.1.9"
+    "zxing-wasm": "3.1.9",
+    "qrcode-generator": "^1.4.4"
   },
   "devDependencies": {
     "vite": "8.4.1"

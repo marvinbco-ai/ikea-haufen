@@ -1,5 +1,9 @@
 {
   "name": "ikea-haufen",
+  "main": "./worker/index.js",
   "compatibility_date": "2026-12-01",
-  "assets": { "directory": "./dist" }
+  "assets": { "directory": "./dist", "binding": "ASSETS", "run_worker_first": ["/api/*"] },
+  // Gemeinsamer Stand je Link (SQLite-Speicher, im kostenlosen Tarif enthalten)
+  "durable_objects": { "bindings": [{ "name": "RAUM", "class_name": "Raum" }] },
+  "migrations": [{ "tag": "v1", "new_sqlite_classes": ["Raum"] }]
 }

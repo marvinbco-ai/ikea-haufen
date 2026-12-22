@@ -1,6 +1,8 @@
 import { BarcodeDetector, setZXingModuleOverrides } from 'barcode-detector/ponyfill';
 import { sucheStarten } from './suche.js';
 import { aufbauStarten } from './aufbau.js';
+import { gemeinsamStarten } from './gemeinsam.js';
+import qrcode from 'qrcode-generator';
 import wasmUrl from 'zxing-wasm/reader/zxing_reader.wasm?url';
 // Rechenkern aus der App selbst laden (offline), nicht aus dem Netz
 setZXingModuleOverrides({ locateFile: (pfad, vorne) => (pfad.endsWith('.wasm') ? wasmUrl : vorne + pfad) });
@@ -120,7 +122,23 @@ let S=load();
 delete S.zaehl;
 // Vorhandene Korpus-Haufen den Schränken der Planung zuordnen
 S.piles.forEach(p=>{if(p.kind==='korpus'&&!p.sk&&p.nr){const c=freierSchrank(p.nr);if(c)p.sk=c.s}});
-function fresh(){return{piles:[],rem:{},n:1}}
+ordnen();
+function fresh(){return{piles:[],rem:{},n:1,mont:[]}}
+// Feste Kennungen: gleiche Haufen heißen auf jedem Handy gleich und lassen sich zusammenführen
+function festeId(p){return p.sk?'s'+p.sk:p.kind==='rueck'?'rueck':p.kind==='sonder'?'g-'+encodeURIComponent(p.title.slice(0,60)):p.id}
+function ordnen(){
+  if(!Array.isArray(S.mont)){try{S.mont=JSON.parse(localStorage.getItem('ikea-aufbau-v1')).fertig||[]}catch(e){S.mont=[]}}
+  S.rem=S.rem||{};
+  const da=new Map();
+  for(const p of S.piles){
+    const alt=p.id,id=festeId(p);
+    if(alt!==id){for(const k in S.rem)if(S.rem[k]===alt)S.rem[k]=id;p.id=id}
+    const q=da.get(id);
+    if(q)p.items.forEach(it=>{const g=q.items.find(x=>it.nr?x.nr===it.nr:x.name===it.name);if(g)g.qty=(g.qty||1)+(it.qty||1);else q.items.push(it)});
+    else da.set(id,p);
+  }
+  S.piles=[...da.values()];
+}
 function load(){
   try{
     const d=JSON.parse(localStorage.getItem(KEY));
@@ -136,7 +154,8 @@ function load(){
   return fresh();
 }
 function persist(){try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}}
-function save(){persist();renderPiles();abgleich()}
+let gemeinsam=null;
+function save(){persist();renderPiles();abgleich();if(gemeinsam)gemeinsam.geaendert()}
 
 function norm(v){const d=v.replace(/\D/g,'');return d.length===8?d.slice(0,3)+'.'+d.slice(3,6)+'.'+d.slice(6):v.trim()}
 function widthOf(t){const m=/(\d+)\s*x\s*\d+/i.exec(t||'')||/(\d+)\s*cm/i.exec(t||'');return m?+m[1]:null}
@@ -150,8 +169,9 @@ function groupOf(t){
   return null;
 }
 function newId(){return 'p'+Date.now().toString(36)+Math.random().toString(36).slice(2,6)}
-function mkPile(kind,title,nr){const p={id:newId(),n:S.n++,kind,title,nr:nr||null,w:kind==='korpus'?widthOf(title):null,items:[]};S.piles.push(p);return p}
+function mkPile(kind,title,nr){const p={id:newId(),n:S.n++,kind,title,nr:nr||null,w:kind==='korpus'?widthOf(title):null,items:[]};p.id=festeId(p);const da=S.piles.find(x=>x.id===p.id);if(da)return da;S.piles.push(p);return p}
 function addItem(p,nr,name,lief){
+  if(!S.piles.includes(p))S.piles.push(p);
   const same=p.items.find(it=>(nr?it.nr===nr:it.name===name));
   if(same){same.qty=(same.qty||1)+1;return}
   p.items.push({nr:nr||null,name:name||'',lief,qty:1,ts:Date.now()});
@@ -182,7 +202,7 @@ function setRes(html){$('res').innerHTML=html}
 function freierSchrank(nr){return SCHRAENKE.find(c=>c.k===nr&&!S.piles.some(p=>p.sk===c.s&&menge(p,nr)>0))}
 function schrankHaufen(c){
   let p=S.piles.find(x=>x.sk===c.s);
-  if(!p){p=mkPile('korpus',cname(c.k).replace(/^METOD /,''),c.k);p.sk=c.s}
+  if(!p){p=mkPile('korpus',cname(c.k).replace(/^METOD /,''),c.k);p.sk=c.s;p.id=festeId(p)}
   return p;
 }
 // Schrank, der dieses Teil laut Planung noch braucht. Zuerst die, deren Haufen schon liegt.
@@ -318,6 +338,7 @@ function renderPiles(){
   $('sum').textContent=`Teile in den Haufen: ${teile}`;
   const list=[...S.piles].sort((a,b)=>(b.kind==='rueck')-(a.kind==='rueck')||(a.sk||99)-(b.sk||99)||a.n-b.n);
   const offen=p=>{const c=p.sk&&SCHRAENKE.find(x=>x.s===p.sk);if(!c)return '';const f=Object.keys(c.t).map(nr=>[nr,c.t[nr]-menge(p,nr)]).filter(x=>x[1]>0);return f.length?`<p class="muted">Fehlt noch: ${f.map(x=>x[1]+'× '+esc(cname(x[0]))).join(', ')}</p>`:'<p class="ok">Vollständig</p>'};
+  const zuviel=p=>{const c=p.sk&&SCHRAENKE.find(x=>x.s===p.sk);if(!c)return '';const f=p.items.map(it=>[it.name,(it.qty||1)-(it.nr&&c.t[it.nr]||0)]).filter(x=>x[1]>0);return f.length?`<p class="warn">Mehr als geplant: ${f.map(x=>x[1]+'× '+esc(x[0])).join(', ')}</p>`:''};
   $('piles').innerHTML=list.length?list.map(p=>`<div class="card pile ${p.kind}">
     <div class="row"><b>${esc(pname(p))}</b><small>${p.items.reduce((s,it)=>s+(it.qty||1),0)} Teile</small></div>
     ${p.items.map((it,i)=>`<div class="item">
@@ -327,7 +348,7 @@ function renderPiles(){
         <b>${it.qty||1}×</b>
         <button class="sec small" data-inc="${p.id}:${i}">+</button>
         <button class="sec danger small" data-del="${p.id}:${i}">×</button>
-      </span></div>`).join('')}${offen(p)}
+      </span></div>`).join('')}${offen(p)}${zuviel(p)}
   </div>`).join(''):'<p class="muted">Noch keine Haufen. Scanne den ersten Korpus.</p>';
 }
 
@@ -483,8 +504,8 @@ $('copy').onclick=()=>{
 };
 let armed=false;
 $('reset').onclick=()=>{
-  if(!armed){armed=true;$('reset').textContent='Wirklich löschen?';setTimeout(()=>{armed=false;$('reset').textContent='Alles zurücksetzen'},4000);return}
-  S=fresh();save();setRes('<span class="muted">Alles zurückgesetzt.</span>');armed=false;$('reset').textContent='Alles zurücksetzen';
+  if(!armed){armed=true;$('reset').textContent=gemeinsam&&gemeinsam.an()?'Für ALLE Handys löschen?':'Wirklich löschen?';setTimeout(()=>{armed=false;$('reset').textContent='Alles zurücksetzen'},4000);return}
+  {const m=S.mont;S=fresh();S.mont=m}save();setRes('<span class="muted">Alles zurückgesetzt.</span>');armed=false;$('reset').textContent='Alles zurücksetzen';
 };
 
 renderPiles();
@@ -499,8 +520,13 @@ function ansicht(a){
   for(const k in ANSICHTEN){$(k).style.display=k===a?'block':'none';$(ANSICHTEN[k]).className=k===a?'on':'sec'}
   try{localStorage.setItem('ikea-ansicht',a)}catch(e){}
 }
-aufbauStarten({CAT,SCHRAENKE,esc,suchen:(n,w)=>{suche.waehle(n,w);ansicht('suchen');window.scrollTo(0,0)}});
+const aufbau=aufbauStarten({CAT,SCHRAENKE,esc,fertig:()=>S.mont,setzeFertig:l=>{S.mont=l;save()},suchen:(n,w)=>{suche.waehle(n,w);ansicht('suchen');window.scrollTo(0,0)}});
 for(const k in ANSICHTEN)$(ANSICHTEN[k]).onclick=()=>ansicht(k);
 let start='sortieren';try{start=localStorage.getItem('ikea-ansicht')||start}catch(e){}
 ansicht(start);
+gemeinsam=gemeinsamStarten({S:()=>S,esc,
+  holen:()=>{S=load();ordnen()},
+  zeichnen:()=>{renderPiles();abgleich();aufbau.zeige()},
+  ablegenLokal:persist,
+  qr:t=>{const q=qrcode(0,'M');q.addData(t);q.make();return q.createSvgTag({cellSize:4,margin:16,scalable:true})}});
 window.appLaeuft=true;

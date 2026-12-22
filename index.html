@@ -77,12 +77,16 @@ button.sec.danger{background:transparent;color:var(--danger);border-color:var(--
 .fertig .haken{background:#1b7a2b;border-color:#1b7a2b}
 .fertig b{opacity:.6}
 #suchListe:empty{display:none}
+.qr{background:#fff;border-radius:10px;max-width:260px;margin:0 auto 12px}
+.qr svg{display:block;width:100%;height:auto}
 </style>
 </head>
 <body>
 <main>
-<h1>Haufen-Sortierer <small>Version 19 · Kamerabild und Zoom</small></h1>
+<h1>Haufen-Sortierer <small>Version 20 · Gemeinsam nutzen</small></h1>
 <div class="seg"><button id="tSort">Sortieren</button><button id="tSuch" class="sec">Teil suchen</button><button id="tBau" class="sec">Aufbauen</button></div>
+<div class="row" style="margin:8px 0;align-items:center"><button id="gemBtn" class="sec small" style="flex:none">👥 Gemeinsam nutzen</button><small id="gemStatus"></small></div>
+<div class="card" id="gemBox" style="display:none"></div>
 <p id="startFehler" class="warn" style="display:none">Die App wurde nicht vollständig geladen. Bitte die Seite neu laden.</p>
 
 <div id="suchen" style="display:none">
@@ -140,7 +144,7 @@ button.sec.danger{background:transparent;color:var(--danger);border-color:var(--
   <button class="sec" id="copy">Übersicht kopieren</button>
   <button class="sec danger" id="reset">Alles zurücksetzen</button>
 </div>
-<p class="muted">Die Daten liegen nur in diesem Browser. Vor einem Gerätewechsel „Übersicht kopieren“ nutzen.</p>
+<p class="muted">Ohne „Gemeinsam nutzen“ liegen die Daten nur in diesem Browser.</p>
 </div>
 </main>
 
