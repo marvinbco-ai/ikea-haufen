@@ -66,6 +66,12 @@ button.sec.danger{background:transparent;color:var(--danger);border-color:var(--
 .kamera{position:relative;width:100%;height:22vh;overflow:hidden;border-radius:8px;background:#000}
 .kamera.nah video{transform:translateY(-50%) scale(2)!important}
 .kamera video{position:absolute;left:0;top:50%;width:100%;height:auto;min-height:100%;object-fit:cover;transform:translateY(-50%);display:block}
+/* Beim Scannen: Bild oben direkt unter der Kameralinse, Zielmarke zeigt genau den gelesenen Bereich */
+.scannt{position:fixed;inset:0;z-index:50;margin:0!important;padding:0 12px 12px!important;border:0!important;border-radius:0!important;background:var(--bg);overflow:auto}
+.scannt .kamera{width:auto;height:56vh;height:56dvh;margin:0 -12px;border-radius:0}
+.marke{position:absolute;left:6%;right:6%;top:50%;height:36%;transform:translateY(-50%);border:3px solid #fff;border-radius:12px;box-shadow:0 0 0 2000px rgba(0,0,0,.4);pointer-events:none}
+.marke i{position:absolute;left:0;right:0;top:50%;height:2px;margin-top:-1px;background:#ff3b30}
+.marke i::after{content:"";position:absolute;left:50%;top:-14px;height:30px;width:2px;margin-left:-1px;background:#ff3b30}
 .signal{min-height:120px;display:flex;flex-direction:column;justify-content:center;text-align:center;gap:4px;border-radius:10px;padding:12px;margin:10px 0;color:#fff}
 .signal b{font-size:24px;line-height:1.2}
 .signal.bereit{background:#4a4f55}
@@ -83,7 +89,7 @@ button.sec.danger{background:transparent;color:var(--danger);border-color:var(--
 </head>
 <body>
 <main>
-<h1>Haufen-Sortierer <small>Version 21 · Mehrfachauswahl</small></h1>
+<h1>Haufen-Sortierer <small>Version 22 · Zielmarke</small></h1>
 <div class="seg"><button id="tSort">Sortieren</button><button id="tSuch" class="sec">Teil suchen</button><button id="tBau" class="sec">Aufbauen</button></div>
 <div class="row" style="margin:8px 0;align-items:center"><button id="gemBtn" class="sec small" style="flex:none">👥 Gemeinsam nutzen</button><small id="gemStatus"></small></div>
 <div class="card" id="gemBox" style="display:none"></div>
@@ -100,7 +106,7 @@ button.sec.danger{background:transparent;color:var(--danger);border-color:var(--
   <div id="lose"></div>
 </div>
 <div id="suchKamera" class="card" style="display:none">
-  <div class="kamera"><video id="vidSuche" playsinline muted></video></div>
+  <div class="kamera"><video id="vidSuche" playsinline muted></video><div class="marke"><i></i></div></div>
   <div class="seg" style="margin-top:8px"><button type="button" class="sec" data-licht>🔦 Licht an</button><button type="button" class="sec" data-nah>🔍 Zoom 2×</button></div><p class="warn" data-kamtext style="margin:4px 0 0"></p>
   <div id="signal" class="signal bereit" role="status"></div>
   <button class="sec" id="suchStopp" style="width:100%">Kamera aus / Auswahl ändern</button>
@@ -130,7 +136,7 @@ button.sec.danger{background:transparent;color:var(--danger);border-color:var(--
   <div class="row" style="margin-top:8px">
     <button id="go">Prüfen</button>
   </div>
-  <div id="scanBox" style="display:none;margin-top:10px"><div class="kamera"><video id="vid" playsinline muted></video></div><div class="seg" style="margin-top:8px"><button type="button" class="sec" data-licht>🔦 Licht an</button><button type="button" class="sec" data-nah>🔍 Zoom 2×</button></div><p class="warn" data-kamtext style="margin:4px 0 0"></p><div class="row" style="margin-top:6px"><button class="sec" id="stopScan">Abbrechen</button></div><p class="muted">Strichcode oder den quadratischen Code daneben in die Bildmitte halten. Bei blassem Druck: Licht an und langsam näher ran.</p></div>
+  <div id="scanBox" style="display:none;margin-top:10px"><div class="kamera"><video id="vid" playsinline muted></video><div class="marke"><i></i></div></div><div class="seg" style="margin-top:8px"><button type="button" class="sec" data-licht>🔦 Licht an</button><button type="button" class="sec" data-nah>🔍 Zoom 2×</button></div><p class="warn" data-kamtext style="margin:4px 0 0"></p><div class="row" style="margin-top:6px"><button class="sec" id="stopScan">Abbrechen</button></div><p class="muted">Code auf das rote Kreuz halten. Bei blassem Druck: Licht an und langsam näher ran.</p></div>
   <div id="res" style="margin-top:10px;position:relative;z-index:1"></div>
 </div>
 

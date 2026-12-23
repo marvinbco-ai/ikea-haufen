@@ -402,7 +402,7 @@ function artikelAus(funde,b,h){
 const leinwand=document.createElement('canvas'), stift=leinwand.getContext('2d',{willReadFrequently:true});
 function ausschnitt(v,art){
   const feld=v.parentNode, k=Math.max(feld.clientWidth/v.videoWidth,feld.clientHeight/v.videoHeight)||1;
-  let b=Math.min(v.videoWidth,feld.clientWidth/k), h=Math.min(v.videoHeight,feld.clientHeight/k*1.15);
+  let b=Math.min(v.videoWidth,feld.clientWidth/k), h=Math.min(v.videoHeight,v.parentNode.querySelector('.marke').offsetHeight/k*1.1);
   if(nah){b/=2;h/=2}
   if(art===3){b*=.6;h*=.7}
   const f=art===3||nah?Math.min(2,1400/b):Math.min(1,1920/b);
@@ -491,12 +491,12 @@ function kameraAus(){
   $('vid').srcObject=null;$('vidSuche').srcObject=null;
 }
 async function startScan(){
-  $('scanBox').style.display='block';
+  $('scanBox').style.display='block';$('scanBox').classList.add('scannt');
   setRes('<span class="muted">Kamera läuft … Strichcode mittig halten.</span>');
-  const f=await kameraAn($('vid'),nr=>{stopScan();$('nr').value=nr;checkInput()},m=>setRes('<span class="warn">Lesefehler: '+esc(m)+'</span>'));
-  if(f&&!scanStream){$('scanBox').style.display='none';setRes('<span class="warn">Kamera nicht gestartet. '+esc(f)+'</span>')}
+  const f=await kameraAn($('vid'),nr=>{stopScan();$('nr').value=nr;checkInput()},m=>hilfen('Lesefehler: '+m));
+  if(f&&!scanStream){$('scanBox').style.display='none';$('scanBox').classList.remove('scannt');setRes('<span class="warn">Kamera nicht gestartet. '+esc(f)+'</span>')}
 }
-function stopScan(){kameraAus();$('scanBox').style.display='none'}
+function stopScan(){kameraAus();$('scanBox').style.display='none';$('scanBox').classList.remove('scannt')}
 
 $('copy').onclick=()=>{
   const txt=[...S.piles].sort((a,b)=>a.n-b.n).map(p=>pname(p)+'\n'+p.items.map(i=>`  - ${(i.qty||1)}x ${i.name}${i.nr?' ('+i.nr+')':''}`).join('\n')).join('\n\n');

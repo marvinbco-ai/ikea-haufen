@@ -96,6 +96,7 @@ export function sucheStarten({CAT,PLAN,RUECK,SCHRAENKE,esc,kameraAn,kameraAus}){
     $('suchNeu').style.display=st.da&&!laeuft?'inline-block':'none';
     $('auswahl').style.display=laeuft||fertig?'none':'block';
     $('suchKamera').style.display=laeuft||fertig?'block':'none';
+    $('suchKamera').classList.toggle('scannt',laeuft);
     $('vidSuche').parentNode.style.display=fertig?'none':'block';
     $('suchStopp').textContent=fertig?'Neue Suche':'Kamera aus / Auswahl ändern';
     if(fertig)$('suchStart').style.display=$('suchNeu').style.display='none';
@@ -144,7 +145,7 @@ export function sucheStarten({CAT,PLAN,RUECK,SCHRAENKE,esc,kameraAn,kameraAus}){
   async function start(){
     tonBereit();letzter=null;
     const s=stand();if(s.da>=s.alle)Z.da={};
-    laeuft=true;fertig=false;listeZeigen();bereit();$('suchKamera').scrollIntoView({block:'start'});
+    laeuft=true;fertig=false;listeZeigen();bereit();
     const fehler=await kameraAn($('vidSuche'),gelesen,m=>signal('nein','Lesefehler',m));
     if(fehler){laeuft=false;listeZeigen();$('suchKamera').style.display='block';signal('nein','Kamera nicht gestartet',fehler);clearTimeout(zurueckTimer);return}
     try{sperre=await navigator.wakeLock.request('screen')}catch(e){}
